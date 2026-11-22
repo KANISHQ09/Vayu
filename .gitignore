@@ -24,5 +24,6 @@ Thumbs.db
 .idea/
 
 # Local tooling
+.vercel/
 .claude/
 *.log

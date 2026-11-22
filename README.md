@@ -27,7 +27,7 @@ You need Python 3.12 and Node 22. Use two terminals from the repository root.
 ```powershell
 cd services/api
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 copy .env.example .env
 .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
 ```
@@ -51,10 +51,14 @@ cd services/api
 .venv\Scripts\python -m pytest -q
 ```
 
+## Deploy
+
+The website and API deploy together on Vercel. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Before real users
 
 - The knowledge base, actions and safety messages are drafts and need the clinical sign-off the PRD requires.
-- Emission factors and indoor source rates are planning values (`data/emission-factors/factors.json`) and need review.
+- Emission factors and indoor source rates are planning values (`services/api/data/emission-factors/factors.json`) and need review.
 - The indoor model hasn't been validated against real sensors.
 - CAMS is a modelled estimate, not a reading from a local monitor.
 
@@ -63,5 +67,6 @@ cd services/api
 ```text
 apps/web/          Next.js 14 PWA
 services/api/      FastAPI modular monolith and tests
-data/              Actions, rules, alternatives, emission factors, knowledge base
+services/api/data/ Actions, rules, alternatives, emission factors, knowledge base
+vercel.json        Deploys the website and API as one Vercel project
 ```

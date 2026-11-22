@@ -18,10 +18,28 @@ from app.modules import airdata, alternatives, assistant, plan
 from app.modules.impact import ImpactEngine, purifier_check
 
 logging.basicConfig(level=logging.INFO, format='{"level":"%(levelname)s","logger":"%(name)s","message":"%(message)s"}')
-app = FastAPI(title="Vayu API", version="0.1.0")
+_docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if config.IS_PRODUCTION else {}
+app = FastAPI(title="Vayu API", version="0.1.0", **_docs)
+
+
+class StripApiPrefix:
+    """Vercel forwards /api/... unchanged, while routes are defined without the prefix."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and (scope["path"] == "/api" or scope["path"].startswith("/api/")):
+            path = scope["path"][4:] or "/"
+            scope = {**scope, "path": path, "raw_path": path.encode()}
+        await self.inner(scope, receive, send)
+
+
+app.add_middleware(StripApiPrefix)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 CHAT_LIMIT_PER_MINUTE = 20
+MAX_TRACKED_CLIENTS = 10_000
 _chat_hits: dict[str, deque] = defaultdict(deque)
 
 
@@ -45,8 +63,18 @@ def _require_city(city_id: str) -> None:
         raise HTTPException(status_code=404, detail="Unknown city")
 
 
+def _client_key(request: Request) -> str:
+    if config.TRUST_PROXY:
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        if forwarded:
+            return forwarded[:64]
+    return request.client.host if request.client else "unknown"
+
+
 def _rate_limit(request: Request) -> None:
-    key = request.client.host if request.client else "unknown"
+    if len(_chat_hits) > MAX_TRACKED_CLIENTS:
+        _chat_hits.clear()  # Forged client addresses must not grow memory without limit.
+    key = _client_key(request)
     now = time.monotonic()
     hits = _chat_hits[key]
     while hits and now - hits[0] > 60:
@@ -58,6 +86,8 @@ def _rate_limit(request: Request) -> None:
 
 @app.get("/health")
 async def health():
+    if config.IS_PRODUCTION:
+        return {"status": "ok"}
     return {"status": "ok", "llm_enabled": config.llm_enabled(), "model": config.LLM_MODEL if config.llm_enabled() else None}
 
 

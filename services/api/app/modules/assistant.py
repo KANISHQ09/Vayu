@@ -17,7 +17,7 @@ from typing import AsyncIterator
 from google import genai
 from google.genai import errors, types
 
-from app.core import config
+from app.core import config, limits
 from app.core.schemas import ChatRequest, Household
 from app.modules import airdata, alternatives, plan, safety
 from app.modules.impact import ImpactEngine, focus_member, household_tier
@@ -303,7 +303,7 @@ async def chat_events(request: ChatRequest, client_factory=build_client) -> Asyn
 
     answer: str | None = None
     mode = "rules"
-    if config.llm_enabled():
+    if config.llm_enabled() and await limits.reserve_llm_chat():
         evidence = [json.dumps(passages, ensure_ascii=False), request.message]
         status_queue: asyncio.Queue = asyncio.Queue()
 

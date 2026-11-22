@@ -3,10 +3,14 @@ import json
 from types import SimpleNamespace
 
 import numpy as np
+import httpx
 import pytest
+from fastapi.testclient import TestClient
 from google.genai import types
 
-from app.core import config
+from app.main import app
+
+from app.core import config, limits
 from app.core.schemas import ChatRequest, Household, Member
 from app.modules import airdata, alternatives, assistant, plan, safety
 from app.modules.impact import ImpactEngine, baseline, household_tier, indoor_series, purifier_check
@@ -285,6 +289,67 @@ def test_truncated_answer_is_not_shown(llm_on):
     client = FakeClient([reply("Wear a mask because", finish=types.FinishReason.MAX_TOKENS)])
     events = collect(ChatRequest(household=family(), message="what about masks"), client)
     assert "because" not in text_of(events) and events[-1]["data"]["mode"] == "rules"
+
+
+def test_global_budget_stops_ai_calls(llm_on, monkeypatch):
+    limits.reset()
+    monkeypatch.setattr(config, "LLM_MAX_CHATS_PER_MINUTE", 1)
+    client = FakeClient([reply("Wear a fitted N95 [kb_masks].")])
+    first = collect(ChatRequest(household=family(), message="what about masks"), client)
+    second = collect(ChatRequest(household=family(), message="what about masks"), client)
+    limits.reset()
+    assert first[-1]["data"]["mode"] == "ai" and second[-1]["data"]["mode"] == "rules"
+    assert len(client.calls) == 1
+
+
+def test_budget_windows_reopen(monkeypatch):
+    limits.reset()
+    monkeypatch.setattr(config, "LLM_MAX_CHATS_PER_MINUTE", 1)
+    monkeypatch.setattr(config, "LLM_MAX_CHATS_PER_DAY", 2)
+    assert limits.allow_llm_chat(0) and not limits.allow_llm_chat(30)
+    assert limits.allow_llm_chat(61) and not limits.allow_llm_chat(200)
+    assert limits.allow_llm_chat(86_500)
+    limits.reset()
+
+
+def redis_transport(handler):
+    return httpx.MockTransport(handler)
+
+
+@pytest.fixture
+def redis_on(monkeypatch):
+    monkeypatch.setattr(config, "REDIS_REST_URL", "https://redis.test")
+    monkeypatch.setattr(config, "REDIS_REST_TOKEN", "token")
+
+
+@pytest.mark.parametrize("result,allowed", [(1, True), (0, False)])
+def test_shared_budget_follows_redis(redis_on, result, allowed):
+    seen = {}
+
+    def handler(request):
+        seen["auth"] = request.headers["authorization"]
+        seen["command"] = json.loads(request.content)
+        return httpx.Response(200, json={"result": result})
+
+    assert asyncio.run(limits.reserve_llm_chat(redis_transport(handler))) is allowed
+    assert seen["auth"] == "Bearer token" and seen["command"][0] == "EVAL"
+
+
+@pytest.mark.parametrize("response", [httpx.Response(500), httpx.Response(200, text="not json"), httpx.Response(200, json={"error": "ERR"})])
+def test_redis_failure_blocks_ai(redis_on, response):
+    assert asyncio.run(limits.reserve_llm_chat(redis_transport(lambda _: response))) is False
+
+
+def test_production_without_redis_blocks_ai(monkeypatch):
+    monkeypatch.setattr(config, "REDIS_REST_URL", "")
+    monkeypatch.setattr(config, "REDIS_REST_TOKEN", "")
+    monkeypatch.setattr(config, "IS_PRODUCTION", True)
+    assert asyncio.run(limits.reserve_llm_chat()) is False
+
+
+@pytest.mark.parametrize("path", ["/health", "/api/health"])
+def test_routes_work_with_and_without_vercel_prefix(path):
+    assert TestClient(app).get(path).status_code == 200
 
 
 def test_refusal_falls_back_to_rules(llm_on):

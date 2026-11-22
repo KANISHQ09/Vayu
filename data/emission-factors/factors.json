@@ -1,0 +1,22 @@
+{
+  "version": "0.1-planning",
+  "note": "Planning-grade per-passenger-km values for Indian urban travel. Replace with reviewed CPCB/ICCT/IPCC values before production.",
+  "transport": {
+    "none": { "pm25_g_km": 0, "co2e_kg_km": 0, "inr_km": 0, "exposure_factor": 1.0 },
+    "walk": { "pm25_g_km": 0, "co2e_kg_km": 0, "inr_km": 0, "exposure_factor": 1.0 },
+    "cycle": { "pm25_g_km": 0, "co2e_kg_km": 0, "inr_km": 0, "exposure_factor": 1.1 },
+    "metro": { "pm25_g_km": 0.001, "co2e_kg_km": 0.03, "inr_km": 2.0, "exposure_factor": 0.6 },
+    "bus": { "pm25_g_km": 0.012, "co2e_kg_km": 0.03, "inr_km": 1.5, "exposure_factor": 1.2 },
+    "auto": { "pm25_g_km": 0.025, "co2e_kg_km": 0.06, "inr_km": 12.0, "exposure_factor": 1.4 },
+    "motorbike": { "pm25_g_km": 0.03, "co2e_kg_km": 0.06, "inr_km": 2.5, "exposure_factor": 1.4 },
+    "petrol_car": { "pm25_g_km": 0.05, "co2e_kg_km": 0.17, "inr_km": 8.0, "exposure_factor": 1.0 },
+    "diesel_car": { "pm25_g_km": 0.08, "co2e_kg_km": 0.16, "inr_km": 6.0, "exposure_factor": 1.0 },
+    "ev": { "pm25_g_km": 0.02, "co2e_kg_km": 0.09, "inr_km": 1.5, "exposure_factor": 1.0 }
+  },
+  "cooking_monthly": {
+    "biomass": { "pm25_g": 720, "co2e_kg": 144, "inr": 600 },
+    "lpg": { "pm25_g": 1, "co2e_kg": 28, "inr": 700 },
+    "png": { "pm25_g": 1, "co2e_kg": 26, "inr": 600 },
+    "induction": { "pm25_g": 0, "co2e_kg": 51, "inr": 560 }
+  }
+}

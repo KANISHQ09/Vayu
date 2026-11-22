@@ -1,0 +1,6 @@
+[
+  { "id": "delhi", "name": { "en": "Delhi-NCR", "hi": "दिल्ली-एनसीआर" }, "lat": 28.6139, "lon": 77.209, "demo_base": 245, "metro": true },
+  { "id": "lucknow", "name": { "en": "Lucknow", "hi": "लखनऊ" }, "lat": 26.8467, "lon": 80.9462, "demo_base": 185, "metro": true },
+  { "id": "bhopal", "name": { "en": "Bhopal", "hi": "भोपाल" }, "lat": 23.2599, "lon": 77.4126, "demo_base": 110, "metro": true },
+  { "id": "patna", "name": { "en": "Patna", "hi": "पटना" }, "lat": 25.5941, "lon": 85.1376, "demo_base": 205, "metro": true }
+]

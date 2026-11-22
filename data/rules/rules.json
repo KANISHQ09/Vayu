@@ -1,0 +1,10 @@
+[
+  { "id": "R01_ALWAYS_VENTILATE", "when": {}, "then": ["VENTILATE_CLEAN_WINDOW", "WET_MOP", "COOK_EXHAUST", "HYDRATE_REST"], "priority": 5 },
+  { "id": "R02_INDOOR_HAZARDS", "when": {}, "then": ["NO_INDOOR_BURNING", "NO_COIL", "NO_INCENSE"], "priority": 10 },
+  { "id": "R03_CHRONIC_CARE", "when": { "min_tier": 3 }, "then": ["CLINICIAN_PLAN"], "priority": 10 },
+  { "id": "R04_PURIFIER", "when": {}, "then": ["PURIFIER_BEDROOM_NIGHT", "PURIFIER_FRESH_FILTER"], "priority": 8 },
+  { "id": "R05_POOR_AIR_HOME", "when": { "min_pm25": 60 }, "then": ["SEAL_GAPS", "DIY_BOX_FAN_FILTER"], "priority": 6 },
+  { "id": "R06_POOR_AIR_OUT", "when": { "min_pm25": 60 }, "then": ["MASK_N95_TRIPS", "SHIFT_OUTDOOR", "CAR_RECIRCULATE", "QUIET_ROUTE"], "priority": 7 },
+  { "id": "R07_SEVERE_SENSITIVE", "when": { "min_pm25": 120, "min_tier": 1 }, "then": ["EXERCISE_INDOORS"], "priority": 9 },
+  { "id": "R08_SEVERE_COMMUTE", "when": { "min_pm25": 120 }, "then": ["SWITCH_METRO", "WORK_FROM_HOME"], "priority": 6 }
+]

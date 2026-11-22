@@ -15,6 +15,8 @@ import httpx
 
 from app.core import config
 
+SECONDS_PER_MINUTE = 60
+SECONDS_PER_DAY = 86_400
 log = logging.getLogger("vayu.limits")
 REDIS_TIMEOUT_SECONDS = 2.0
 # Atomic, so concurrent instances cannot overshoot and refused chats are not counted.
@@ -34,9 +36,9 @@ _day: deque[float] = deque()
 def allow_llm_chat(now: float | None = None) -> bool:
     """In-memory budget for local development."""
     moment = time.monotonic() if now is None else now
-    while _minute and moment - _minute[0] >= 60:
+    while _minute and moment - _minute[0] >= SECONDS_PER_MINUTE:
         _minute.popleft()
-    while _day and moment - _day[0] >= 86_400:
+    while _day and moment - _day[0] >= SECONDS_PER_DAY:
         _day.popleft()
     if len(_minute) >= config.LLM_MAX_CHATS_PER_MINUTE or len(_day) >= config.LLM_MAX_CHATS_PER_DAY:
         return False
@@ -82,16 +84,18 @@ class ClientRateLimiter:
 
     MAX_TRACKED_CLIENTS = 10_000
 
-    def __init__(self, per_minute: int):
+    def __init__(self, per_minute: int) -> None:
+        """Allow each client this many requests per minute."""
         self.per_minute = per_minute
         self._hits: dict[str, deque[float]] = {}
 
     def allow(self, key: str, now: float | None = None) -> bool:
+        """Record a request and report whether it is within the limit."""
         moment = time.monotonic() if now is None else now
         if key not in self._hits and len(self._hits) >= self.MAX_TRACKED_CLIENTS:
             self._hits.clear()  # Forged client addresses must not grow memory without limit.
         hits = self._hits.setdefault(key, deque())
-        while hits and moment - hits[0] >= 60:
+        while hits and moment - hits[0] >= SECONDS_PER_MINUTE:
             hits.popleft()
         if len(hits) >= self.per_minute:
             return False
@@ -99,9 +103,11 @@ class ClientRateLimiter:
         return True
 
     def clear(self) -> None:
+        """Forget all recorded requests."""
         self._hits.clear()
 
 
 def reset() -> None:
+    """Clear all in-process limit state."""
     _minute.clear()
     _day.clear()

@@ -43,7 +43,8 @@ def test_chat_runs_tool_then_returns_grounded_answer(llm_on):
     events = collect(ChatRequest(household=family(), message="is it safe to walk, which mask?"), client)
     assert "372" in text_of(events)
     done = events[-1]["data"]
-    assert done["mode"] == "ai" and done["sources"][0]["id"] == "kb_masks"
+    assert done["mode"] == "ai"
+    assert done["sources"][0]["id"] == "kb_masks"
     sent = client.calls[1]["contents"]
     assert sent[-1].parts[0].function_response.name == "get_air_quality"
     assert sent[-1].parts[0].function_response.id == "call_1"
@@ -61,7 +62,8 @@ def test_chat_regenerates_then_falls_back_on_invented_numbers(llm_on):
 def test_emergency_never_reaches_llm(llm_on):
     client = FakeClient([])
     events = collect(ChatRequest(household=family(), message="my mother has chest pain"), client)
-    assert client.calls == [] and "112" in text_of(events)
+    assert client.calls == []
+    assert "112" in text_of(events)
 
 
 def test_provider_failure_falls_back_to_rules(llm_on):
@@ -76,7 +78,8 @@ def test_provider_failure_falls_back_to_rules(llm_on):
 def test_truncated_answer_is_not_shown(llm_on):
     client = FakeClient([reply("Cut-off draft sentence", finish=types.FinishReason.MAX_TOKENS)])
     events = collect(ChatRequest(household=family(), message="what about masks"), client)
-    assert "Cut-off" not in text_of(events) and events[-1]["data"]["mode"] == "rules"
+    assert "Cut-off" not in text_of(events)
+    assert events[-1]["data"]["mode"] == "rules"
 
 
 def test_chat_regenerates_wrong_script(llm_on):
@@ -87,11 +90,13 @@ def test_chat_regenerates_wrong_script(llm_on):
         ]
     )
     events = collect(ChatRequest(household=family(), language="hi", message="कौन सा मास्क अच्छा है?"), client)
-    assert len(client.calls) == 2 and "कपड़े" in text_of(events) and events[-1]["data"]["mode"] == "ai"
+    assert len(client.calls) == 2
+    assert "कपड़े" in text_of(events)
+    assert events[-1]["data"]["mode"] == "ai"
 
 
 @pytest.mark.parametrize(
-    "message,marker",
+    ("message", "marker"),
     [
         ("my father has chest pain", "Call"),
         ("सीने में दर्द हो रहा है", "कॉल"),
@@ -107,8 +112,11 @@ def test_symptom_chat_gets_warning_signs_and_direct_instruction(llm_on):
     client = FakeClient([reply("Aapko khansi hai to ghar ke andar rahein aur doctor se milein [kb_emergency].")])
     events = collect(ChatRequest(household=family(), language="en", message="muje khasi h"), client)
     prompt = client.calls[0]["contents"][-1].parts[0].text
-    assert "kb_emergency" in prompt and "Speak to them directly" in prompt and "Roman" in prompt
-    assert events[-1]["data"]["mode"] == "ai" and events[-1]["data"]["sources"][0]["id"] == "kb_emergency"
+    assert "kb_emergency" in prompt
+    assert "Speak to them directly" in prompt
+    assert "Roman" in prompt
+    assert events[-1]["data"]["mode"] == "ai"
+    assert events[-1]["data"]["sources"][0]["id"] == "kb_emergency"
 
 
 def test_sample_air_data_is_never_given_to_the_model(monkeypatch):
@@ -117,7 +125,8 @@ def test_sample_air_data_is_never_given_to_the_model(monkeypatch):
 
     monkeypatch.setattr(airdata, "now_payload", demo_now)
     result = asyncio.run(assistant_tools.run_tool("get_air_quality", {}, family(), "en"))
-    assert result["unavailable"] is True and "389" not in json.dumps(result)
+    assert result["unavailable"] is True
+    assert "389" not in json.dumps(result)
 
 
 def test_rules_answer_hides_sample_air_numbers(monkeypatch):
@@ -132,13 +141,15 @@ def test_rules_answer_hides_sample_air_numbers(monkeypatch):
     monkeypatch.setattr(airdata, "now_payload", demo_now)
     request = ChatRequest(household=family(), message="kaunsa mask pehnu?")
     answer = asyncio.run(assistant._rules_only_answer(request, [], "hinglish"))
-    assert "389" not in answer and "available nahi" in answer
+    assert "389" not in answer
+    assert "available nahi" in answer
 
 
 def test_rules_fallback_supports_hinglish(llm_on):
     client = FakeClient([reply(finish=types.FinishReason.SAFETY)])
     events = collect(ChatRequest(household=family(), language="en", message="kaunsa mask pehnu?"), client)
-    assert "abhi CPCB AQI" in text_of(events) and events[-1]["data"]["mode"] == "rules"
+    assert "abhi CPCB AQI" in text_of(events)
+    assert events[-1]["data"]["mode"] == "rules"
 
 
 def test_global_budget_stops_ai_calls(llm_on, monkeypatch):
@@ -148,7 +159,8 @@ def test_global_budget_stops_ai_calls(llm_on, monkeypatch):
     first = collect(ChatRequest(household=family(), message="what about masks"), client)
     second = collect(ChatRequest(household=family(), message="what about masks"), client)
     limits.reset()
-    assert first[-1]["data"]["mode"] == "ai" and second[-1]["data"]["mode"] == "rules"
+    assert first[-1]["data"]["mode"] == "ai"
+    assert second[-1]["data"]["mode"] == "rules"
     assert len(client.calls) == 1
 
 

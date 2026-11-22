@@ -11,13 +11,15 @@ def test_budget_windows_reopen(monkeypatch):
     limits.reset()
     monkeypatch.setattr(config, "LLM_MAX_CHATS_PER_MINUTE", 1)
     monkeypatch.setattr(config, "LLM_MAX_CHATS_PER_DAY", 2)
-    assert limits.allow_llm_chat(0) and not limits.allow_llm_chat(30)
-    assert limits.allow_llm_chat(61) and not limits.allow_llm_chat(200)
+    assert limits.allow_llm_chat(0)
+    assert not limits.allow_llm_chat(30)
+    assert limits.allow_llm_chat(61)
+    assert not limits.allow_llm_chat(200)
     assert limits.allow_llm_chat(86_500)
     limits.reset()
 
 
-@pytest.mark.parametrize("result,allowed", [(1, True), (0, False)])
+@pytest.mark.parametrize(("result", "allowed"), [(1, True), (0, False)])
 def test_shared_budget_follows_redis(redis_on, result, allowed):
     seen = {}
 
@@ -27,7 +29,8 @@ def test_shared_budget_follows_redis(redis_on, result, allowed):
         return httpx.Response(200, json={"result": result})
 
     assert asyncio.run(limits.reserve_llm_chat(httpx.MockTransport(handler))) is allowed
-    assert seen["auth"] == "Bearer token" and seen["command"][0] == "EVAL"
+    assert seen["auth"] == "Bearer token"
+    assert seen["command"][0] == "EVAL"
 
 
 @pytest.mark.parametrize(

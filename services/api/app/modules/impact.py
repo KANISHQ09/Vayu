@@ -53,7 +53,10 @@ def _seed(household: Household, c_out: np.ndarray) -> int:
 
 
 class Draws:
-    def __init__(self, seed: int):
+    """Shared random draws, so scenarios are compared under identical assumptions."""
+
+    def __init__(self, seed: int) -> None:
+        """Sample every uncertain model input from a deterministic seed."""
         rng = np.random.default_rng(seed)
         self.penetration = rng.uniform(0.6, 0.9, N_DRAWS)
         self.k_dep = rng.uniform(0.1, 0.4, N_DRAWS)
@@ -88,6 +91,7 @@ def indoor_series(
 
 
 def simulate(scenario: Scenario, household: Household, c_out: np.ndarray, draws: Draws) -> JsonDict:
+    """Simulate one scenario's indoor air, exposure and inhaled dose for every draw."""
     volume = household.room_m2 * CEILING_M
     outdoor = c_out[None, :] * draws.outdoor[:, None]
     ach = (scenario.ach_base + scenario.vent)[None, :] * draws.ach[:, None]
@@ -131,6 +135,7 @@ def _range(values: np.ndarray, digits: int, unit: str | None = None) -> JsonDict
 
 
 def emissions_avoided(scenario: Scenario, household: Household) -> JsonDict | None:
+    """Return daily emissions avoided by a commute change, if the scenario has one."""
     table = config.factors()["transport"]
     start = table[household.commute_mode]
     daily_km = household.commute_km * 2
@@ -148,6 +153,7 @@ def emissions_avoided(scenario: Scenario, household: Household) -> JsonDict | No
 
 
 def compare(base: JsonDict, action: JsonDict, scenario: Scenario, household: Household, language: str) -> JsonDict:
+    """Summarise how a scenario differs from the baseline, with uncertainty ranges."""
     delta_total = base["total"] - action["total"]
     delta_24h = delta_total / 24
     percent = 100 * delta_total / base["total"]
@@ -166,7 +172,8 @@ def compare(base: JsonDict, action: JsonDict, scenario: Scenario, household: Hou
 class ImpactEngine:
     """Holds one household-day so many actions are compared against one baseline."""
 
-    def __init__(self, household: Household, c_out: list[float], language: str = "en"):
+    def __init__(self, household: Household, c_out: list[float], language: str = "en") -> None:
+        """Prepare the household's baseline day."""
         self.household = household
         self.c_out = np.asarray(c_out, dtype=float)
         self.language = language
@@ -175,6 +182,7 @@ class ImpactEngine:
         self.base = simulate(self.base_scenario, household, self.c_out, self.draws)
 
     def scenario_for(self, action_ids: list[str]) -> Scenario:
+        """Apply actions to the baseline in a well-defined order."""
         catalogue = config.actions()
         scenario = self.base_scenario
         # Moving activity must run before removing it, so the combination stays well defined.
@@ -185,11 +193,13 @@ class ImpactEngine:
         return scenario
 
     def impact(self, action_ids: list[str]) -> JsonDict:
+        """Return the impact of a set of actions against the baseline."""
         scenario = self.scenario_for(action_ids)
         result = simulate(scenario, self.household, self.c_out, self.draws)
         return compare(self.base, result, scenario, self.household, self.language)
 
     def summary(self, action_ids: list[str]) -> JsonDict:
+        """Return before and after exposure with hourly series for a set of actions."""
         scenario = self.scenario_for(action_ids)
         result = simulate(scenario, self.household, self.c_out, self.draws)
         before = self.base["total"] / 24
@@ -208,6 +218,7 @@ class ImpactEngine:
     def indoor_scenario(
         self, windows_open_minutes: int, sealed: bool, purifier_on: bool, cooking_vented: bool
     ) -> JsonDict:
+        """Simulate one Indoor Air Lab configuration."""
         scenario = copy.deepcopy(self.base_scenario)
         scenario.vent = _hours([9], WINDOW_OPEN_ACH * windows_open_minutes / 60)
         if sealed:
@@ -235,6 +246,7 @@ class ImpactEngine:
 
 
 def purifier_check(household: Household) -> JsonDict:
+    """Compare a purifier's effective clean air rate with the room's needs."""
     volume = household.room_m2 * CEILING_M
     target_cadr = round(volume * 5)  # About five clean air changes per hour.
     effective = (

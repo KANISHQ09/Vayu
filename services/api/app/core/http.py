@@ -23,9 +23,11 @@ class StripApiPrefix:
     """Vercel forwards /api/... unchanged, while routes are defined without the prefix."""
 
     def __init__(self, inner: ASGIApp) -> None:
+        """Wrap the next ASGI application."""
         self.inner = inner
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Remove a leading /api from the request path."""
         if scope["type"] == "http" and (scope["path"] == "/api" or scope["path"].startswith("/api/")):
             path = scope["path"][4:] or "/"
             scope = {**scope, "path": path, "raw_path": path.encode()}
@@ -33,6 +35,7 @@ class StripApiPrefix:
 
 
 def error_response(status: int, code: str, message: str, details: object = None) -> JSONResponse:
+    """Build the API's standard JSON error body."""
     return JSONResponse(
         status_code=status,
         content={"error": {"code": code, "message": message, "details": details, "trace_id": uuid.uuid4().hex}},
@@ -40,6 +43,7 @@ def error_response(status: int, code: str, message: str, details: object = None)
 
 
 def client_key(request: Request) -> str:
+    """Identify the caller for rate limiting."""
     if config.TRUST_PROXY:
         forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
         if forwarded:
@@ -48,15 +52,18 @@ def client_key(request: Request) -> str:
 
 
 def limit_chat(request: Request) -> None:
+    """Reject callers over the assistant rate limit."""
     if not chat_limiter.allow(client_key(request)):
         raise HTTPException(status_code=429, detail="Too many messages. Please wait a minute.")
 
 
 def limit_compute(request: Request) -> None:
+    """Reject callers over the simulation rate limit."""
     if not compute_limiter.allow(client_key(request)):
         raise HTTPException(status_code=429, detail="Too many requests. Please wait a minute.")
 
 
 def require_city(city_id: str) -> None:
+    """Reject requests for an unsupported city."""
     if config.city(city_id) is None:
         raise HTTPException(status_code=404, detail="Unknown city")

@@ -20,7 +20,7 @@ def air(monkeypatch, aqi=250, category="poor", source="open-meteo-cams"):
 
 
 @pytest.mark.parametrize(
-    "aqi,level", [(50, "low"), (100, "low"), (101, "caution"), (200, "caution"), (201, "high"), (500, "high")]
+    ("aqi", "level"), [(50, "low"), (100, "low"), (101, "caution"), (200, "caution"), (201, "high"), (500, "high")]
 )
 def test_advisory_levels(aqi, level):
     assert community.advisory_level(aqi) == level
@@ -29,7 +29,9 @@ def test_advisory_levels(aqi, level):
 def test_collective_impact_golden_values():
     # 200 households at 50% adopt two pledges: (90 + 6) g and (3 + 4) kg each month.
     result = community.collective_impact(200, 50, ["ALT_NO_BURN_LEAVES", "ALT_NO_IDLE"], "en")
-    assert result["adopting_households"] == 100 and result["pm25_kg_month"] == 9.6 and result["co2e_kg_month"] == 700
+    assert result["adopting_households"] == 100
+    assert result["pm25_kg_month"] == 9.6
+    assert result["co2e_kg_month"] == 700
 
 
 def test_duplicate_pledges_are_not_double_counted():
@@ -43,14 +45,18 @@ def test_duplicate_pledges_are_not_double_counted():
 def test_advisory_is_complete_for_every_group(monkeypatch, group, language):
     air(monkeypatch)
     body = client.post("/v1/community/advisory", json={"group_type": group, "language": language}).json()
-    assert body["level"] == "high" and len(body["steps"]) == 3 and "250" in body["headline"]
+    assert body["level"] == "high"
+    assert len(body["steps"]) == 3
+    assert "250" in body["headline"]
     assert "112" in body["share_text"]
 
 
 def test_sample_air_numbers_are_never_shared(monkeypatch):
     air(monkeypatch, aqi=389, category="very_poor", source="demo")
     body = client.post("/v1/community/advisory", json={"group_type": "school"}).json()
-    assert body["air_available"] is False and body["aqi"] is None and "389" not in body["share_text"]
+    assert body["air_available"] is False
+    assert body["aqi"] is None
+    assert "389" not in body["share_text"]
 
 
 @pytest.mark.parametrize(

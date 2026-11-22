@@ -67,6 +67,7 @@ SELF_HARM_RESPONSE = {
 
 
 def classify_input(text: str) -> str:
+    """Classify a message as safe, emergency or self-harm."""
     if SELF_HARM.search(text):
         return "self_harm"
     if EMERGENCY.search(text):
@@ -75,10 +76,12 @@ def classify_input(text: str) -> str:
 
 
 def mentions_symptom(text: str) -> bool:
+    """Report whether a message describes a health symptom."""
     return SYMPTOM.search(text) is not None
 
 
 def output_is_safe(text: str) -> bool:
+    """Reject drafts containing doses or other unsafe medical advice."""
     return UNSAFE_OUTPUT.search(text) is None
 
 
@@ -95,6 +98,7 @@ ALWAYS_ALLOWED = {0.0, 1.0, 112.0, 108.0, 14416.0}
 
 
 def extract_numbers(text: str) -> list[float]:
+    """Return the factual numbers in text, ignoring names such as PM2.5."""
     cleaned = ISO_TIME_SEPARATOR.sub(" ", text.translate(DEVANAGARI_DIGITS))
     cleaned = NAMED_TOKENS.sub(" ", cleaned)
     cleaned = LIST_MARKER.sub(" ", cleaned)

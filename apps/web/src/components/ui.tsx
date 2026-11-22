@@ -175,3 +175,19 @@ export function Segmented<T extends string>({
     </div>
   );
 }
+
+/** Compact English and Hindi switch shared by public pages. */
+export function LanguageSwitch() {
+  const { t, language, update } = useStore();
+  return (
+    <Segmented
+      label={t("language")}
+      value={language}
+      onChange={(value) => update({ language: value })}
+      options={[
+        { value: "en", label: "EN" },
+        { value: "hi", label: "हिं" },
+      ]}
+    />
+  );
+}

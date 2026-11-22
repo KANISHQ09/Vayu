@@ -14,12 +14,16 @@ Pledge = Literal["ALT_NO_BURN_LEAVES", "ALT_COMPOST", "ALT_NO_IDLE", "ALT_LOCAL_
 
 
 class Member(BaseModel):
+    """One household member, described only by coarse health attributes."""
+
     age_band: AgeBand = "adult"
     conditions: list[Condition] = Field(default_factory=list, max_length=4)
     pregnant: bool = False
 
 
 class Household(BaseModel):
+    """The home, habits and budget that personalise a plan."""
+
     city: str = "delhi"
     members: list[Member] = Field(default_factory=lambda: [Member()], min_length=1, max_length=12)
     home_type: Literal["apartment", "independent", "informal"] = "apartment"
@@ -38,15 +42,21 @@ class Household(BaseModel):
 
 
 class PlanRequest(BaseModel):
+    """Request for a household's daily plan."""
+
     household: Household
     language: Language = "en"
 
 
 class CombinedRequest(PlanRequest):
+    """Request for the combined impact of several actions."""
+
     action_ids: list[str] = Field(default_factory=list, max_length=25)
 
 
 class IndoorRequest(PlanRequest):
+    """What-if settings for the Indoor Air Lab."""
+
     windows_open_minutes: int = Field(default=30, ge=0, le=240)
     sealed: bool = False
     purifier_on: bool = False
@@ -54,6 +64,8 @@ class IndoorRequest(PlanRequest):
 
 
 class AlternativesRequest(PlanRequest):
+    """Request for ranked sustainable alternatives."""
+
     category: str | None = None
 
 
@@ -62,6 +74,8 @@ def _default_pledges() -> list[Pledge]:
 
 
 class CommunityRequest(BaseModel):
+    """Group details for a shareable community advisory."""
+
     city: str = "delhi"
     group_type: Literal["school", "rwa", "workplace"] = "rwa"
     households: int = Field(default=100, ge=1, le=5000)
@@ -71,10 +85,14 @@ class CommunityRequest(BaseModel):
 
 
 class ChatTurn(BaseModel):
+    """One earlier message in an assistant conversation."""
+
     role: Literal["user", "assistant"]
     content: str = Field(max_length=4000)
 
 
 class ChatRequest(PlanRequest):
+    """A question for the assistant with its recent history."""
+
     message: str = Field(min_length=1, max_length=1000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=12)

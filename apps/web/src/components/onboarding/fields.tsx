@@ -85,3 +85,12 @@ export function Toggle({ on, label, onClick }: { on: boolean; label: string; onC
     </button>
   );
 }
+
+/** Localised yes and no options for two-way questions. */
+export function useYesNo() {
+  const { t } = useStore();
+  return [
+    { value: "yes" as const, label: t("yes") },
+    { value: "no" as const, label: t("no") },
+  ];
+}

@@ -4,7 +4,7 @@ from app.modules import language
 
 
 @pytest.mark.parametrize(
-    "message,ui,expected",
+    ("message", "ui", "expected"),
     [
         ("Which mask should I wear?", "hi", "en"),
         ("Is it safe to walk now?", "en", "en"),
@@ -29,7 +29,7 @@ def test_reply_language_follows_the_question(message, ui, expected):
 
 
 @pytest.mark.parametrize(
-    "answer,target,ok",
+    ("answer", "target", "ok"),
     [
         ("Wear a fitted N95 outdoors [kb_masks].", "en", True),
         ("घर के अंदर रहें।", "en", False),

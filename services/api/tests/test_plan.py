@@ -11,7 +11,8 @@ from tests.helpers import WINTER_DAY, family
 
 def test_plan_respects_budget_and_requirements():
     selected = plan.select_actions(family(budget="free", has_purifier=False), 250)
-    assert "SEAL_GAPS" not in selected and "PURIFIER_BEDROOM_NIGHT" not in selected
+    assert "SEAL_GAPS" not in selected
+    assert "PURIFIER_BEDROOM_NIGHT" not in selected
     assert "NO_INCENSE" in selected
 
 
@@ -41,7 +42,10 @@ def test_plan_items_are_explained(monkeypatch, language):
     result = asyncio.run(plan.build_plan(family(), language))
     assert result["items"]
     for item in result["items"]:
-        assert item["why"] and item["how"] and item["sources"] and "{" not in item["how"] + item["why"]
+        assert item["why"]
+        assert item["how"]
+        assert item["sources"]
+        assert "{" not in item["how"] + item["why"]
         assert item["info_only"] or item["impact"]["percent"]["central"] >= 0
 
 
@@ -85,21 +89,26 @@ def test_catalogue_references_are_valid():
     actions = config.actions()
     for action in actions.values():
         assert set(action["kb_refs"]) <= kb
-        assert action["title"]["hi"] and action["how"]["hi"] and action["why"]["hi"]
+        assert action["title"]["hi"]
+        assert action["how"]["hi"]
+        assert action["why"]["hi"]
     for rule in config.rules():
         assert set(rule["then"]) <= set(actions)
 
 
 def test_every_knowledge_entry_records_its_source_check():
     for entry in config.knowledge_base():
-        assert entry["url"].startswith("https://") and entry["source_check"]
+        assert entry["url"].startswith("https://")
+        assert entry["source_check"]
         assert entry["status"] == "draft_pending_clinical_review"
 
 
 def test_best_swap_is_affordable_and_cuts_pollution_and_carbon():
     swap = alternatives.best_swap(family(commute_mode="motorbike", budget="under5000"), "en")
-    assert swap is not None and swap["within_budget"]
-    assert swap["monthly"]["pm25_g"] > 0 and swap["monthly"]["co2e_kg"] > 0
+    assert swap is not None
+    assert swap["within_budget"]
+    assert swap["monthly"]["pm25_g"] > 0
+    assert swap["monthly"]["co2e_kg"] > 0
 
 
 def test_best_swap_is_none_when_nothing_qualifies(monkeypatch):

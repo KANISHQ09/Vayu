@@ -48,9 +48,11 @@ def test_live_series_merges_air_and_weather(monkeypatch):
     transport, calls = provider()
     use(monkeypatch, transport)
     series = asyncio.run(airdata.get_series("delhi"))
-    assert series["source"] == "open-meteo-cams" and not series["stale"]
+    assert series["source"] == "open-meteo-cams"
+    assert not series["stale"]
     assert len(series["hours"]) == 95  # The null PM2.5 hour is dropped.
-    assert series["hours"][0]["pm10"] is None and series["hours"][-1]["temperature"] is None
+    assert series["hours"][0]["pm10"] is None
+    assert series["hours"][-1]["temperature"] is None
     assert len(calls) == 2
 
 
@@ -73,7 +75,8 @@ def test_provider_failure_uses_sample_and_backs_off(monkeypatch):
     use(monkeypatch, transport)
     first = asyncio.run(airdata.get_series("delhi"))
     second = asyncio.run(airdata.get_series("delhi"))
-    assert first["source"] == second["source"] == "demo" and first["confidence"] < 0.5
+    assert first["source"] == second["source"] == "demo"
+    assert first["confidence"] < 0.5
     assert len(calls) == 2  # The second request does not wait on the failing provider.
 
 
@@ -87,7 +90,9 @@ def test_recent_real_reading_beats_sample_during_outage(monkeypatch):
     use(monkeypatch, bad)
     stale = asyncio.run(airdata.get_series("delhi"))
     again = asyncio.run(airdata.get_series("delhi"))
-    assert stale["source"] == fresh["source"] and stale["stale"] and again["stale"]
+    assert stale["source"] == fresh["source"]
+    assert stale["stale"]
+    assert again["stale"]
     assert len(calls) == 2
 
 
@@ -97,17 +102,19 @@ def test_now_and_forecast_payloads(monkeypatch):
     now = asyncio.run(airdata.now_payload("delhi"))
     forecast = asyncio.run(airdata.forecast_payload("delhi", 12))
     assert now["aqi"]["cpcb"]["aqi"] > 0
-    assert 1 <= len(forecast["hours"]) <= 12 and "aqi" in forecast["hours"][0]
+    assert 1 <= len(forecast["hours"]) <= 12
+    assert "aqi" in forecast["hours"][0]
 
 
 def test_today_series_always_has_24_hours():
     series = {"hours": [{"time": datetime.now(airdata.IST).strftime("%Y-%m-%dT05:00"), "pm25": 88.0}]}
     day = airdata.today_pm25(series)
-    assert len(day) == 24 and day[5] == 88.0
+    assert len(day) == 24
+    assert day[5] == 88.0
 
 
 @pytest.mark.parametrize(
-    "aqi,category",
+    ("aqi", "category"),
     [(40, "good"), (90, "satisfactory"), (150, "moderate"), (250, "poor"), (350, "very_poor"), (450, "severe")],
 )
 def test_cpcb_category(aqi, category):

@@ -61,7 +61,8 @@ def test_production_health_exposes_only_setup_booleans(monkeypatch):
 
 def test_cities():
     cities = client.get("/v1/cities").json()
-    assert len(cities) == 12 and {"delhi", "kanpur", "kolkata"} <= {city["id"] for city in cities}
+    assert len(cities) == 12
+    assert {"delhi", "kanpur", "kolkata"} <= {city["id"] for city in cities}
     assert all(city["name"]["hi"] and -90 <= city["lat"] <= 90 and -180 <= city["lon"] <= 180 for city in cities)
 
 
@@ -87,7 +88,8 @@ def test_air_routes(live_air):
 @pytest.mark.parametrize("language", ["en", "hi"])
 def test_plan_route(live_air, language):
     body = client.post("/v1/plan/today", json={"household": HOME, "language": language}).json()
-    assert body["items"] and body["summary"]["after_24h"]["central"] < body["summary"]["before_24h"]["central"]
+    assert body["items"]
+    assert body["summary"]["after_24h"]["central"] < body["summary"]["before_24h"]["central"]
 
 
 def test_combined_ignores_unknown_and_comfort_actions(live_air):
@@ -107,19 +109,22 @@ def test_indoor_route(live_air):
 
 def test_alternatives_route():
     body = client.post("/v1/alternatives", json={"household": HOME, "category": "transport"}).json()
-    assert body["items"] and all(item["category"] == "transport" for item in body["items"])
+    assert body["items"]
+    assert all(item["category"] == "transport" for item in body["items"])
 
 
 def test_chat_stream_for_emergency_never_needs_ai():
     response = client.post("/v1/assistant/chat", json={"household": HOME, "message": "my father has chest pain"})
     assert response.headers["content-type"].startswith("text/event-stream")
-    assert "112" in response.text and '"mode": "safety"' in response.text
+    assert "112" in response.text
+    assert '"mode": "safety"' in response.text
 
 
 def test_chat_is_rate_limited():
     payload = {"household": HOME, "message": "my father has chest pain"}
     codes = [client.post("/v1/assistant/chat", json=payload).status_code for _ in range(http.CHAT_LIMIT_PER_MINUTE + 1)]
-    assert codes[-2] == 200 and codes[-1] == 429
+    assert codes[-2] == 200
+    assert codes[-1] == 429
 
 
 def test_compute_routes_are_rate_limited(monkeypatch):

@@ -31,6 +31,7 @@ app.include_router(router)
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
+    """Return invalid input in the standard error format."""
     details = [
         {"field": ".".join(str(part) for part in item["loc"]), "message": item["msg"]} for item in error.errors()
     ]
@@ -39,4 +40,5 @@ async def validation_error(_: Request, error: RequestValidationError) -> JSONRes
 
 @app.exception_handler(HTTPException)
 async def http_error(_: Request, error: HTTPException) -> JSONResponse:
+    """Return HTTP errors in the standard error format."""
     return error_response(error.status_code, "request_failed", str(error.detail))

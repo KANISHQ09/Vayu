@@ -7,6 +7,8 @@ from typing import Literal
 
 # "roman" means Latin letters whose language is unclear, so the model mirrors the question.
 ReplyLanguage = Literal["en", "hi", "hinglish", "roman"]
+# One unfamiliar word is too little evidence to infer a language.
+MIN_SIGNAL_WORDS = 2
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 LATIN = re.compile(r"[A-Za-z]")
@@ -48,6 +50,7 @@ INSTRUCTIONS = {
 
 
 def detect_reply_language(message: str, ui_language: str) -> ReplyLanguage:
+    """Choose the reply language from the question's script and words."""
     devanagari = len(DEVANAGARI.findall(message))
     latin = len(LATIN.findall(TECHNICAL.sub(" ", message)))
     if devanagari:
@@ -56,11 +59,11 @@ def detect_reply_language(message: str, ui_language: str) -> ReplyLanguage:
     if any(word in HINGLISH_WORDS for word in words):
         return "hinglish"
     english = sum(word in ENGLISH_WORDS for word in words)
-    if not english and sum(word in WEAK_HINGLISH_WORDS for word in words) >= 2:
+    if not english and sum(word in WEAK_HINGLISH_WORDS for word in words) >= MIN_SIGNAL_WORDS:
         return "hinglish"
     if english:
         return "en"
-    if len(words) >= 2:
+    if len(words) >= MIN_SIGNAL_WORDS:
         return "roman"
     return "hi" if ui_language == "hi" else "en"
 

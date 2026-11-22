@@ -36,46 +36,57 @@ LLM_MAX_CHATS_PER_DAY = int(os.getenv("LLM_MAX_CHATS_PER_DAY", "500"))
 
 
 def gemini_api_key() -> str:
+    """Return the Gemini key from the environment, or an empty string."""
     return os.getenv("GEMINI_API_KEY", "").strip()
 
 
 def llm_enabled() -> bool:
+    """Report whether AI answers are configured."""
     return bool(gemini_api_key())
 
 
 @lru_cache
 def load(relative_path: str) -> Any:
+    """Load and cache a read-only JSON catalogue from the data directory."""
     with open(DATA_DIR / relative_path, encoding="utf-8") as handle:
         return json.load(handle)
 
 
 def cities() -> list[JsonDict]:
+    """Return every supported city."""
     return cast("list[JsonDict]", load("cities.json"))
 
 
 def city(city_id: str) -> JsonDict | None:
+    """Return one city by ID, or None if it is not supported."""
     return next((item for item in cities() if item["id"] == city_id), None)
 
 
 def actions() -> dict[str, JsonDict]:
+    """Return the action catalogue keyed by action ID."""
     return {item["id"]: item for item in load("actions/actions.json")}
 
 
 def rules() -> list[JsonDict]:
+    """Return the declarative plan rules."""
     return cast("list[JsonDict]", load("rules/rules.json"))
 
 
 def alternatives() -> list[JsonDict]:
+    """Return the sustainable alternatives catalogue."""
     return cast("list[JsonDict]", load("alternatives/alternatives.json"))
 
 
 def factors() -> JsonDict:
+    """Return the transport and cooking emission factors."""
     return cast("JsonDict", load("emission-factors/factors.json"))
 
 
 def community() -> JsonDict:
+    """Return the community advisory templates."""
     return cast("JsonDict", load("community/advisories.json"))
 
 
 def knowledge_base() -> list[JsonDict]:
+    """Return the cited health and air-quality passages."""
     return cast("list[JsonDict]", load("kb/kb.json"))

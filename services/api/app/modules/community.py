@@ -7,11 +7,15 @@ from app.core.schemas import CommunityRequest
 from app.core.types import JsonDict
 from app.modules import airdata
 
+LOW_AQI_LIMIT = 100
+CAUTION_AQI_LIMIT = 200
+
 
 def advisory_level(aqi: int) -> str:
-    if aqi <= 100:
+    """Map an AQI reading to a group advisory level."""
+    if aqi <= LOW_AQI_LIMIT:
         return "low"
-    return "caution" if aqi <= 200 else "high"
+    return "caution" if aqi <= CAUTION_AQI_LIMIT else "high"
 
 
 def collective_impact(households: int, participation_percent: int, pledges: list[str], language: str) -> JsonDict:
@@ -30,6 +34,7 @@ def collective_impact(households: int, participation_percent: int, pledges: list
 
 
 async def build_advisory(body: CommunityRequest) -> JsonDict:
+    """Build a shareable advisory and the group's collective impact estimate."""
     content = config.community()
     language = body.language
     now = await airdata.now_payload(body.city)

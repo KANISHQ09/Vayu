@@ -69,17 +69,44 @@ export interface ChatHandlers {
   onError: () => void;
 }
 
-export async function streamChat(
-  body: {
-    household: Household;
-    language: Language;
-    message: string;
-    history: { role: "user" | "assistant"; content: string }[];
-  },
-  handlers: ChatHandlers,
-  signal?: AbortSignal,
-) {
+interface ChatBody {
+  household: Household;
+  language: Language;
+  message: string;
+  history: { role: "user" | "assistant"; content: string }[];
+}
+
+/** Handles one server-sent event and reports whether it ended the stream. */
+function dispatchFrame(frame: string, handlers: ChatHandlers): boolean {
+  const event = frame.match(/^event: (.+)$/m)?.[1];
+  const data = frame.match(/^data: (.+)$/m)?.[1];
+  if (!event || !data) return false;
+  const parsed = JSON.parse(data);
+  if (event === "status") handlers.onStatus(parsed.stage);
+  if (event === "delta") handlers.onDelta(parsed.text);
+  if (event === "done") handlers.onDone(parsed);
+  if (event === "error") handlers.onError();
+  return event === "done" || event === "error";
+}
+
+/** Reads the stream to its end and reports whether a final event arrived. */
+async function readFrames(stream: ReadableStream<Uint8Array>, handlers: ChatHandlers): Promise<boolean> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
   let finished = false;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return finished;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+    for (const frame of frames) finished = dispatchFrame(frame, handlers) || finished;
+  }
+}
+
+/** Streams one assistant reply. Every outcome except a user abort reaches a handler. */
+export async function streamChat(body: ChatBody, handlers: ChatHandlers, signal?: AbortSignal) {
   try {
     const response = await fetch("/api/v1/assistant/chat", {
       method: "POST",
@@ -88,33 +115,7 @@ export async function streamChat(
       signal,
     });
     if (!response.ok || !response.body) throw new ApiError("unavailable");
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-      const frames = buffer.split("\n\n");
-      buffer = frames.pop() ?? "";
-      for (const frame of frames) {
-        const event = frame.match(/^event: (.+)$/m)?.[1];
-        const data = frame.match(/^data: (.+)$/m)?.[1];
-        if (!event || !data) continue;
-        const parsed = JSON.parse(data);
-        if (event === "status") handlers.onStatus(parsed.stage);
-        if (event === "delta") handlers.onDelta(parsed.text);
-        if (event === "done") {
-          finished = true;
-          handlers.onDone(parsed);
-        }
-        if (event === "error") {
-          finished = true;
-          handlers.onError();
-        }
-      }
-    }
-    if (!finished) handlers.onError();
+    if (!(await readFrames(response.body, handlers))) handlers.onError();
   } catch (error) {
     if ((error as Error).name !== "AbortError") handlers.onError();
   }

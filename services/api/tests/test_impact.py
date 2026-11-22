@@ -81,4 +81,6 @@ def test_emissions_golden_value():
 
 def test_purifier_check():
     result = purifier_check(Household(has_purifier=True, purifier_cadr=300, filter_age_months=0, room_m2=14))
-    assert result["room_volume_m3"] == 39 and result["target_cadr_m3h"] == 196 and result["adequate"] is True
+    assert result["room_volume_m3"] == 39
+    assert result["target_cadr_m3h"] == 196
+    assert result["adequate"] is True

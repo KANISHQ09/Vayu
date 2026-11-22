@@ -15,7 +15,7 @@ from app.core.schemas import Household
 from app.core.types import JsonDict
 from app.modules import airdata, alternatives
 from app.modules.impact import ImpactEngine
-from app.modules.scenario import clean_hour, focus_member, goes_to_work, household_tier
+from app.modules.scenario import clean_hour, focus_member, goes_to_work, household_tier, ventilation_minutes
 
 BUDGET_ORDER = {"free": 0, "under500": 1, "under5000": 2, "flexible": 3}
 COMMUTE_PREFERENCE = ["SWITCH_METRO", "CAR_RECIRCULATE", "QUIET_ROUTE", "WORK_FROM_HOME"]
@@ -35,6 +35,8 @@ _plan_cache: OrderedDict[tuple[object, ...], JsonDict] = OrderedDict()
 
 @dataclass(frozen=True)
 class ScoredAction:
+    """An eligible action with its ranking score and modelled impact."""
+
     score: float
     action_id: str
     meta: JsonDict
@@ -43,10 +45,12 @@ class ScoredAction:
 
 
 def clear_plan_cache() -> None:
+    """Forget all cached plans."""
     _plan_cache.clear()
 
 
 def requirement_met(requires: JsonDict, household: Household, tier: int) -> bool:
+    """Check an action's declarative requirements against the household."""
     city = config.city(household.city) or {}
     goes_out = household.commute_mode != "none" or household.outdoor_routine
     checks: dict[str, Callable[[Any], bool]] = {
@@ -223,7 +227,7 @@ def _build(household: Household, language: str, series: JsonDict) -> JsonDict:
         "clean_window": f"{hour:02d}:00",
         "worst_pm": round(float(array.max())),
         "morning_pm": round(float(array[7])),
-        "vent_minutes": 20 if array[hour] < 150 else 10,
+        "vent_minutes": ventilation_minutes(float(array[hour])),
     }
     chosen = _choose(_score_actions(select_actions(household, float(array.mean())), engine))
     items = sorted(
@@ -275,6 +279,7 @@ async def build_plan(household: Household, language: str) -> JsonDict:
 
 
 async def combined_impact(household: Household, action_ids: list[str], language: str) -> JsonDict:
+    """Return the combined impact of the chosen actions for today."""
     series = await airdata.get_series(household.city)
     engine = ImpactEngine(household, airdata.today_pm25(series), language)
     valid = [item for item in action_ids if item in config.actions() and not config.actions()[item].get("info")]

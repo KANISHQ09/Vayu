@@ -27,6 +27,8 @@ B = 0.75
 
 @dataclass(frozen=True)
 class SearchIndex:
+    """Precomputed BM25 statistics for one language."""
+
     documents: tuple[JsonDict, ...]
     terms: tuple[Counter[str], ...]
     lengths: tuple[int, ...]
@@ -85,6 +87,7 @@ def retrieve(query: str, language: str, top_k: int = 4) -> list[JsonDict]:
 
 
 def passages_for(message: str, language: str) -> list[JsonDict]:
+    """Return the knowledge passages most relevant to a question."""
     found = retrieve(message, language)
     if not safety.mentions_symptom(message):
         return found
@@ -94,6 +97,7 @@ def passages_for(message: str, language: str) -> list[JsonDict]:
 
 
 def public_sources(answer: str, passages: list[JsonDict]) -> list[JsonDict]:
+    """List the sources actually cited in an answer."""
     cited = set(re.findall(r"\[(kb_[a-z0-9_]+)\]", answer))
     known = {d["id"]: d for d in config.knowledge_base()}
     ordered = [passage["id"] for passage in passages if passage["id"] in cited] + sorted(
@@ -107,5 +111,6 @@ def public_sources(answer: str, passages: list[JsonDict]) -> list[JsonDict]:
 
 
 def strip_unknown_citations(answer: str) -> str:
+    """Remove citation markers that do not match a known passage."""
     known = {d["id"] for d in config.knowledge_base()}
     return re.sub(r"\s?\[([A-Za-z][A-Za-z0-9_]*)\]", lambda m: m.group(0) if m.group(1) in known else "", answer)

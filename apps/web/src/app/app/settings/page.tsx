@@ -1,12 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { Download, Pencil, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { PrivacySection } from "@/components/settings/PrivacySection";
 import { PageHeader, Segmented } from "@/components/ui";
-import { clearDayCache } from "@/lib/day";
 import { useStore } from "@/lib/store";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -19,36 +17,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default function SettingsPage() {
-  const router = useRouter();
-  const store = useStore();
-  const { t, loc, language, scale, theme, hideCigarettes, update, reset } = store;
-  const [confirming, setConfirming] = useState(false);
-
-  const exportData = () => {
-    const { household, language: lang, scale: aqi, done, journal } = store;
-    const blob = new Blob(
-      [
-        JSON.stringify(
-          { exported_at: new Date().toISOString(), household, language: lang, scale: aqi, done, journal },
-          null,
-          2,
-        ),
-      ],
-      { type: "application/json" },
-    );
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "vayu-my-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const erase = () => {
-    clearDayCache();
-    reset();
-    router.replace("/");
-  };
+  const { t, loc, language, scale, theme, hideCigarettes, update } = useStore();
 
   return (
     <>
@@ -105,43 +74,7 @@ export default function SettingsPage() {
           </Link>
         </Row>
       </section>
-
-      <section className="card mt-4 p-5">
-        <h2 className="font-display text-xl font-semibold">{t("privacy")}</h2>
-        <p className="mt-1.5 max-w-2xl text-sm text-soft">{t("privacyBody")}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button className="btn-ghost" onClick={exportData}>
-            <Download size={15} aria-hidden /> {t("exportData")}
-          </button>
-          <button className="btn-ghost" onClick={() => setConfirming(true)}>
-            <Trash2 size={15} aria-hidden /> {t("deleteData")}
-          </button>
-        </div>
-        <AnimatePresence>
-          {confirming && (
-            <motion.div
-              role="alertdialog"
-              aria-label={t("deleteData")}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="mt-4 rounded-xl border border-dawn/50 bg-dawn/10 p-4">
-                <p className="text-sm">{t("confirmDelete")}</p>
-                <div className="mt-3 flex gap-2">
-                  <button className="btn-ghost" onClick={() => setConfirming(false)}>
-                    {t("cancel")}
-                  </button>
-                  <button className="btn-primary" onClick={erase}>
-                    {t("confirm")}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
+      <PrivacySection />
     </>
   );
 }

@@ -12,6 +12,9 @@ from app.core.schemas import Household, Member
 from app.core.types import JsonDict
 
 WINDOW_OPEN_ACH = 6.0
+LONG_VENT_MAX_PM25 = 150
+LONG_VENT_MINUTES = 20
+SHORT_VENT_MINUTES = 10
 WORKPLACE_FACTOR = 0.55
 WORKDAYS_PER_MONTH = 22
 BASE_ACH = {"apartment": 0.8, "independent": 1.2, "informal": 2.5}
@@ -23,6 +26,7 @@ DEFAULT_PURIFIER_HOURS = [19, 20, 21]
 
 
 def member_tier(member: Member) -> int:
+    """Return a member's vulnerability tier, from 0 to 3."""
     if member.age_band == "infant" or set(member.conditions) & {"asthma", "copd", "cardiac"}:
         return 3
     if member.age_band == "child":
@@ -33,19 +37,29 @@ def member_tier(member: Member) -> int:
 
 
 def household_tier(household: Household) -> int:
+    """Return the highest vulnerability tier in the household."""
     return max(member_tier(member) for member in household.members)
 
 
 def focus_member(household: Household) -> Member:
+    """Return the most vulnerable member, whose day is modelled."""
     return max(household.members, key=member_tier)
 
 
+def ventilation_minutes(pm25: float) -> int:
+    """Return how long to air the home: shorter when even the cleanest hour is polluted."""
+    return LONG_VENT_MINUTES if pm25 < LONG_VENT_MAX_PM25 else SHORT_VENT_MINUTES
+
+
 def clean_hour(c_out: np.ndarray, start: int = 10, end: int = 17) -> int:
+    """Return the daytime hour with the cleanest outdoor air."""
     return start + int(np.argmin(c_out[start:end]))
 
 
 @dataclass
 class Scenario:
+    """One modelled day of ventilation, filtration, sources and movement."""
+
     ach_base: float
     vent: np.ndarray
     cadr: np.ndarray
@@ -66,14 +80,17 @@ def _hours(values: list[int], amount: float) -> np.ndarray:
 
 
 def filter_derate(age_months: int) -> float:
+    """Return the share of purifier performance left at a filter's age."""
     return max(0.4, 1 - 0.06 * age_months)
 
 
 def goes_to_work(household: Household) -> bool:
+    """Report whether the focus member commutes to work."""
     return household.commute_mode != "none" and focus_member(household).age_band in {"teen", "adult"}
 
 
 def baseline(household: Household) -> Scenario:
+    """Build the household's usual day before any action."""
     micro = ["home"] * 24
     focus = focus_member(household)
     if goes_to_work(household):
@@ -117,8 +134,7 @@ def _effect_sources(result: Scenario, value: JsonDict, _: Household, __: np.ndar
 
 def _effect_ventilation(result: Scenario, _: bool, __: Household, c_out: np.ndarray) -> None:
     hour = clean_hour(c_out)
-    minutes = 20 if c_out[hour] < 150 else 10
-    result.vent = _hours([hour], WINDOW_OPEN_ACH * minutes / 60)
+    result.vent = _hours([hour], WINDOW_OPEN_ACH * ventilation_minutes(float(c_out[hour])) / 60)
 
 
 def _effect_purifier_night(result: Scenario, _: bool, household: Household, __: np.ndarray) -> None:
@@ -188,6 +204,7 @@ EFFECT_HANDLERS = (
 
 
 def apply_effect(scenario: Scenario, effect: JsonDict, household: Household, c_out: np.ndarray) -> Scenario:
+    """Return a copy of a scenario with one action's effects applied."""
     result = copy.deepcopy(scenario)
     for key, handler in EFFECT_HANDLERS:
         if key in effect and effect[key] is not False:

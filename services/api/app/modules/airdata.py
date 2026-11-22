@@ -25,11 +25,14 @@ _transport: httpx.AsyncBaseTransport | None = None  # Replaced in tests so no ne
 
 
 def clear_cache() -> None:
+    """Forget cached air data and provider backoff."""
     _cache.clear()
     _retry_at.clear()
 
 
-# (conc_low, conc_high, aqi_low, aqi_high)
+MIN_PROVIDER_HOURS = 48
+
+# Breakpoints are concentration low, concentration high, AQI low, AQI high.
 CPCB_PM25 = [
     (0, 30, 0, 50),
     (30, 60, 50, 100),
@@ -95,6 +98,7 @@ def _category(aqi: int, table: list[tuple[int, str]]) -> str:
 
 
 def cpcb_aqi(pm25: float, pm10: float | None = None) -> int:
+    """Compute the Indian CPCB AQI from PM2.5 and PM10."""
     indices = [_sub_index(pm25, CPCB_PM25)]
     if pm10 is not None:
         indices.append(_sub_index(pm10, CPCB_PM10))
@@ -102,6 +106,7 @@ def cpcb_aqi(pm25: float, pm10: float | None = None) -> int:
 
 
 def us_aqi(pm25: float, pm10: float | None = None) -> int:
+    """Compute the US EPA AQI from PM2.5 and PM10."""
     indices = [_sub_index(pm25, US_PM25)]
     if pm10 is not None:
         indices.append(_sub_index(pm10, US_PM10))
@@ -109,6 +114,7 @@ def us_aqi(pm25: float, pm10: float | None = None) -> int:
 
 
 def describe(pm25: float, pm10: float | None) -> JsonDict:
+    """Attach CPCB and US AQI readings to one hourly record."""
     cpcb = cpcb_aqi(pm25, pm10)
     us = us_aqi(pm25, pm10)
     return {
@@ -165,7 +171,7 @@ async def _fetch_live(city: JsonDict) -> list[JsonDict]:
     air_response.raise_for_status()
     weather_response.raise_for_status()
     hours = _merge_hours(air_response.json()["hourly"], weather_response.json()["hourly"])
-    if len(hours) < 48:
+    if len(hours) < MIN_PROVIDER_HOURS:
         raise ValueError("Provider returned too few hours")
     return hours
 
@@ -196,11 +202,8 @@ def _merge_hours(air: JsonDict, weather: JsonDict) -> list[JsonDict]:
     return hours
 
 
-def _fallback_series(city: JsonDict, cached: tuple[float, JsonDict] | None, clock: float, now: datetime) -> JsonDict:
-    """Prefer a recent real reading, then a clearly labelled sample pattern."""
-    _retry_at[city["id"]] = clock + PROVIDER_RETRY_SECONDS
-    if cached and cached[1]["source"] != "demo" and clock - cached[0] < STALE_AFTER_SECONDS:
-        return {**cached[1], "stale": True}
+def _store_demo_series(city: JsonDict, clock: float, now: datetime) -> JsonDict:
+    """Cache and return a clearly labelled sample day."""
     series = {
         "city": city,
         "hours": _demo_hours(city, now),
@@ -213,7 +216,16 @@ def _fallback_series(city: JsonDict, cached: tuple[float, JsonDict] | None, cloc
     return series
 
 
+def _fallback_series(city: JsonDict, cached: tuple[float, JsonDict] | None, clock: float, now: datetime) -> JsonDict:
+    """Prefer a recent real reading, then a clearly labelled sample pattern."""
+    _retry_at[city["id"]] = clock + PROVIDER_RETRY_SECONDS
+    if cached and cached[1]["source"] != "demo" and clock - cached[0] < STALE_AFTER_SECONDS:
+        return {**cached[1], "stale": True}
+    return _store_demo_series(city, clock, now)
+
+
 async def get_series(city_id: str) -> JsonDict:
+    """Return hourly air data, degrading to stale or labelled sample data on failure."""
     city = config.city(city_id) or config.cities()[0]
     clock = time.time()
     cached = _cache.get(city["id"])
@@ -248,16 +260,7 @@ def _fallback_series_without_retry(city: JsonDict, cached: tuple[float, JsonDict
     if cached and clock - cached[0] < STALE_AFTER_SECONDS:
         return {**cached[1], "stale": True}
     now = datetime.now(IST)
-    series = {
-        "city": city,
-        "hours": _demo_hours(city, now),
-        "source": "demo",
-        "confidence": 0.2,
-        "fetched_at": now.isoformat(),
-        "stale": False,
-    }
-    _cache[city["id"]] = (clock, series)
-    return series
+    return _store_demo_series(city, clock, now)
 
 
 def _current_index(hours: list[JsonDict], now: datetime) -> int:
@@ -287,12 +290,14 @@ def _public_meta(series: JsonDict) -> JsonDict:
 
 
 async def now_payload(city_id: str) -> JsonDict:
+    """Build the current-air API response for a city."""
     series = await get_series(city_id)
     current = series["hours"][_current_index(series["hours"], datetime.now(IST))]
     return {**_public_meta(series), "current": current, "aqi": describe(current["pm25"], current["pm10"])}
 
 
 async def forecast_payload(city_id: str, hours: int = 72) -> JsonDict:
+    """Build the hourly forecast API response for a city."""
     series = await get_series(city_id)
     start = _current_index(series["hours"], datetime.now(IST))
     window = series["hours"][start : start + hours]

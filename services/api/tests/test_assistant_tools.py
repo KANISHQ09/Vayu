@@ -45,7 +45,7 @@ def air(request, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "name,tool_input",
+    ("name", "tool_input"),
     [
         ("get_air_quality", {}),
         ("get_forecast", {"hours": 6}),
@@ -57,7 +57,8 @@ def test_tools_never_expose_sample_numbers(air, name, tool_input):
     result = run(name, tool_input)
     if air == "demo":
         assert result["unavailable"] is True
-        assert "impact_percent" not in json.dumps(result) and "333" not in json.dumps(result)
+        assert "impact_percent" not in json.dumps(result)
+        assert "333" not in json.dumps(result)
     else:
         assert "unavailable" not in result
 
@@ -66,7 +67,8 @@ def test_forecast_reports_cleanest_and_worst(air):
     if air == "demo":
         pytest.skip("Sample data has no forecast output")
     result = run("get_forecast", {"hours": 24})
-    assert result["cleanest"]["pm25"] == min(WINTER_DAY) and result["worst"]["pm25"] == max(WINTER_DAY)
+    assert result["cleanest"]["pm25"] == min(WINTER_DAY)
+    assert result["worst"]["pm25"] == max(WINTER_DAY)
 
 
 @pytest.mark.parametrize("hours", [-5, 999, "many"])

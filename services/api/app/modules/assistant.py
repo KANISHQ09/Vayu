@@ -37,6 +37,8 @@ REQUEST_TIMEOUT_MS = 45_000
 
 @dataclass(frozen=True)
 class ReplyLanguages:
+    """The languages used for one reply's draft, fixed text and tools."""
+
     target: (
         reply_language.ReplyLanguage
     )  # What the draft must be written in, which may be "roman" (mirror the question).
@@ -45,6 +47,7 @@ class ReplyLanguages:
 
 
 def resolve_languages(request: ChatRequest) -> ReplyLanguages:
+    """Choose reply languages from the question and the UI language."""
     target = reply_language.detect_reply_language(request.message, request.language)
     fixed = target if target != "roman" else ("hinglish" if request.language == "hi" else "en")
     return ReplyLanguages(target, fixed, "hi" if fixed == "hi" else "en")
@@ -74,6 +77,7 @@ def household_summary(household: Household, language: str) -> str:
 
 
 def build_client() -> genai.Client:
+    """Create a Gemini client with a timeout and bounded retries."""
     return genai.Client(
         api_key=config.gemini_api_key(),
         http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=3)),
@@ -260,6 +264,7 @@ async def _guarded_ai_events(
 
 
 async def chat_events(request: ChatRequest, client_factory: ClientFactory = build_client) -> AsyncIterator[JsonDict]:
+    """Stream one safe, grounded answer, falling back to rules when AI is unavailable."""
     languages = resolve_languages(request)
     verdict = safety.classify_input(request.message)
     if verdict != "safe":

@@ -4,9 +4,13 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BudgetStep, CityStep, DailyStep, FamilyStep, HomeStep, type StepProps } from "@/components/onboarding/steps";
+import { CityStep } from "@/components/onboarding/CityStep";
+import { FamilyStep } from "@/components/onboarding/FamilyStep";
+import { HomeStep } from "@/components/onboarding/HomeStep";
+import { BudgetStep, DailyStep } from "@/components/onboarding/RoutineSteps";
+import type { StepProps } from "@/components/onboarding/types";
 import { SmogField } from "@/components/SmogField";
-import { Logo, Segmented } from "@/components/ui";
+import { LanguageSwitch, Logo } from "@/components/ui";
 import { api } from "@/lib/api";
 import { FALLBACK_CITIES } from "@/lib/geo";
 import type { MessageKey } from "@/lib/i18n";
@@ -63,9 +67,41 @@ function Progress({ step }: { step: number }) {
   );
 }
 
+interface StepNavProps {
+  step: number;
+  canFinish: boolean;
+  onMove: (delta: number) => void;
+  onFinish: () => void;
+}
+
+function StepNav({ step, canFinish, onMove, onFinish }: StepNavProps) {
+  const { t } = useStore();
+  return (
+    <footer className="sticky bottom-3 flex items-center justify-between gap-3">
+      <button
+        type="button"
+        className="btn-ghost bg-panel/80 backdrop-blur-sm"
+        disabled={step === 0}
+        onClick={() => onMove(-1)}
+      >
+        <ArrowLeft size={16} aria-hidden /> {t("back")}
+      </button>
+      {step < STEPS.length - 1 ? (
+        <button type="button" className="btn-primary" onClick={() => onMove(1)}>
+          {t("next")} <ArrowRight size={16} aria-hidden />
+        </button>
+      ) : (
+        <button type="button" className="btn-primary" disabled={!canFinish} onClick={onFinish}>
+          {t("finish")} <ArrowRight size={16} aria-hidden />
+        </button>
+      )}
+    </footer>
+  );
+}
+
 export default function Onboarding() {
   const router = useRouter();
-  const { t, language, update, household, ready } = useStore();
+  const { t, update, household, ready } = useStore();
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState<Household>(BLANK);
@@ -116,15 +152,7 @@ export default function Onboarding() {
       <div className="relative mx-auto flex min-h-[100svh] max-w-xl flex-col px-4 py-4 sm:px-6">
         <header className="flex items-center justify-between gap-2">
           <Logo />
-          <Segmented
-            label={t("language")}
-            value={language}
-            onChange={(value) => update({ language: value })}
-            options={[
-              { value: "en", label: "EN" },
-              { value: "hi", label: "हिं" },
-            ]}
-          />
+          <LanguageSwitch />
         </header>
 
         <Progress step={step} />
@@ -154,25 +182,7 @@ export default function Onboarding() {
           )}
         </div>
 
-        <footer className="sticky bottom-3 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            className="btn-ghost bg-panel/80 backdrop-blur-sm"
-            disabled={step === 0}
-            onClick={() => go(-1)}
-          >
-            <ArrowLeft size={16} aria-hidden /> {t("back")}
-          </button>
-          {step < STEPS.length - 1 ? (
-            <button type="button" className="btn-primary" onClick={() => go(1)}>
-              {t("next")} <ArrowRight size={16} aria-hidden />
-            </button>
-          ) : (
-            <button type="button" className="btn-primary" disabled={!consent} onClick={() => finish(draft)}>
-              {t("finish")} <ArrowRight size={16} aria-hidden />
-            </button>
-          )}
-        </footer>
+        <StepNav step={step} canFinish={consent} onMove={go} onFinish={() => finish(draft)} />
       </div>
     </main>
   );

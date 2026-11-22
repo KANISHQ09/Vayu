@@ -4,6 +4,26 @@ import { useCallback } from "react";
 import { api } from "./api";
 import { useDay } from "./day";
 import { useStore } from "./store";
+import type { JournalDay, Plan, Summary } from "./types";
+
+function toggled(list: string[], id: string) {
+  return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+}
+
+function measurableIds(ids: string[], plan: Plan | null) {
+  return ids.filter((id) => plan?.items.some((item) => item.action_id === id && !item.info_only));
+}
+
+function journalEntry(date: string, actions: number, { impact }: Summary): JournalDay {
+  return {
+    date,
+    actions,
+    percent: impact.percent.central,
+    avoided_24h: impact.delta_24h_pm25.central,
+    co2e_kg: impact.emissions?.co2e_kg ?? 0,
+    pm25_g: impact.emissions?.pm25_g ?? 0,
+  };
+}
 
 /** Tracks completed plan steps and records their combined, engine-computed impact. */
 export function useTracker() {
@@ -15,12 +35,11 @@ export function useTracker() {
   const toggle = useCallback(
     async (actionId: string) => {
       if (!household || !date) return;
-      const current = done[date] ?? [];
-      const next = current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId];
+      const next = toggled(done[date] ?? [], actionId);
       update({ done: { ...done, [date]: next } });
 
-      const measurable = next.filter((id) => plan?.items.find((item) => item.action_id === id && !item.info_only));
-      if (next.length === 0 || measurable.length === 0) {
+      const measurable = measurableIds(next, plan);
+      if (measurable.length === 0) {
         const rest = { ...journal };
         delete rest[date];
         update({ journal: rest });
@@ -28,19 +47,7 @@ export function useTracker() {
       }
       try {
         const result = await api.combined(household, measurable, language);
-        update({
-          journal: {
-            ...journal,
-            [date]: {
-              date,
-              actions: next.length,
-              percent: result.impact.percent.central,
-              avoided_24h: result.impact.delta_24h_pm25.central,
-              co2e_kg: result.impact.emissions?.co2e_kg ?? 0,
-              pm25_g: result.impact.emissions?.pm25_g ?? 0,
-            },
-          },
-        });
+        update({ journal: { ...journal, [date]: journalEntry(date, next.length, result) } });
       } catch {
         // The tick is saved. The journal entry refreshes the next time a step changes online.
       }

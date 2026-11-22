@@ -145,6 +145,7 @@ TOOL_HANDLERS: dict[str, Callable[[JsonDict, Household, str], Awaitable[dict[str
 
 
 async def run_tool(name: str, tool_input: JsonDict, household: Household, language: str) -> JsonDict:
+    """Run one model-requested tool against the deterministic engine."""
     handler = TOOL_HANDLERS.get(name)
     if handler is None:
         raise ValueError(f"Tool not allowed: {name}")

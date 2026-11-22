@@ -22,7 +22,7 @@ const CHOICES: { id: string; label: Record<Language, string> }[] = [
 ];
 
 function ChoiceLab() {
-  const { t, language } = useStore();
+  const { t, language, loc } = useStore();
   const [selected, setSelected] = useState<string[]>(["PURIFIER_BEDROOM_NIGHT"]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [failed, setFailed] = useState(false);
@@ -55,7 +55,7 @@ function ChoiceLab() {
                 <motion.button key={choice.id} whileTap={{ scale: 0.97 }} aria-pressed={on} onClick={() => toggle(choice.id)}
                   className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium backdrop-blur-sm transition ${on ? "border-ink bg-ink text-canvas" : "border-line bg-panel/70 text-ink hover:border-faint"}`}>
                   <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${on ? "border-canvas" : "border-faint"}`}>{on && <Check size={12} aria-hidden />}</span>
-                  {choice.label[language]}
+                  {loc(choice.label[language])}
                 </motion.button>
               );
             })}
@@ -69,9 +69,9 @@ function ChoiceLab() {
               <>
                 <p className="mt-3 flex items-baseline gap-2">
                   <CountUp value={after} className="font-display text-7xl font-semibold leading-none tracking-tight sm:text-8xl" />
-                  <span className="text-soft">µg/m³</span>
+                  <span className="text-soft">{loc("µg/m³")}</span>
                 </p>
-                <p className="mt-2 text-sm text-soft">{t("labFrom")} <span className="tabular-nums">{Math.round(before)}</span> µg/m³</p>
+                <p className="mt-2 text-sm text-soft">{t("labFrom")} <span className="tabular-nums">{Math.round(before)}</span> {loc("µg/m³")}</p>
                 <div className="mt-6 h-2.5 overflow-hidden rounded-full bg-raised">
                   <motion.div className="h-full rounded-full bg-clear" animate={{ width: `${before ? Math.min(100, (after / before) * 100) : 100}%` }} transition={{ type: "spring", stiffness: 90, damping: 20 }} />
                 </div>
@@ -89,7 +89,7 @@ function ChoiceLab() {
 }
 
 export default function Landing() {
-  const { t, language, update, household, ready } = useStore();
+  const { t, loc, language, update, household, ready } = useStore();
   const air = useAsync(() => api.airNow(household?.city ?? "delhi"), [household?.city]);
   const heroRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
@@ -140,7 +140,7 @@ export default function Landing() {
                 {air.data.source === "demo" ? t("demoData") : t("modelEstimate")}
               </span>
               <span className="font-medium">{air.data.city.name[language]}</span>
-              <span className="font-display text-2xl font-semibold tabular-nums">AQI {reading.aqi}</span>
+              <span className="font-display text-2xl font-semibold tabular-nums">{loc("AQI")} {reading.aqi}</span>
               <span className="flex items-center gap-1.5 text-sm"><span className="h-2.5 w-2.5 rounded-full" style={{ background: band.fill }} />{t(band.key as MessageKey)}</span>
             </motion.div>
           )}

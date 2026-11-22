@@ -87,7 +87,9 @@ def _rate_limit(request: Request) -> None:
 @app.get("/health")
 async def health():
     if config.IS_PRODUCTION:
-        return {"status": "ok"}
+        # Booleans only, so a deployment can be diagnosed without exposing any secret.
+        has_store = bool(config.REDIS_REST_URL and config.REDIS_REST_TOKEN)
+        return {"status": "ok", "ai_setup": {"gemini_key": config.llm_enabled(), "spend_cap_store": has_store}}
     return {"status": "ok", "llm_enabled": config.llm_enabled(), "model": config.LLM_MODEL if config.llm_enabled() else None}
 
 

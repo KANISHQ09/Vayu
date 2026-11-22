@@ -12,7 +12,7 @@ import { useDay } from "@/lib/day";
 import { useStore } from "@/lib/store";
 
 export default function Today() {
-  const { t, language, scale } = useStore();
+  const { t, loc, language, scale } = useStore();
   const { plan, air, forecast, error, cached, reload } = useDay();
 
   if (error) return <ErrorState onRetry={reload} />;
@@ -21,7 +21,7 @@ export default function Today() {
   }
 
   const reading = air.aqi[scale];
-  const labels = forecast.hours.map((hour) => `${formatDay(hour.time, language)} ${formatHour(hour.time)}`);
+  const labels = forecast.hours.map((hour) => `${formatDay(hour.time, language)} ${formatHour(hour.time, language)}`);
   const before = plan.summary.before_24h.central;
   const after = plan.summary.after_24h.central;
   const percent = plan.summary.impact.percent;
@@ -47,7 +47,7 @@ export default function Today() {
             <p className="text-sm font-medium text-soft">{t("todayGreeting")} <span className="text-ink">{air.city.name[language]}</span></p>
             <div className="mt-3"><AqiDial aqi={reading.aqi} scale={scale} /></div>
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
-              <span className="chip bg-panel/70">PM2.5 {Math.round(air.current.pm25)} µg/m³</span>
+              <span className="chip bg-panel/70">{loc(`PM2.5 ${Math.round(air.current.pm25)} µg/m³`)}</span>
               <span className="chip bg-panel/70">{t("confidence")} {Math.round(air.confidence * 100)}%</span>
               <span className="chip bg-panel/70">{air.source === "demo" ? t("demoData") : t("modelEstimate")}</span>
             </div>
@@ -71,7 +71,7 @@ export default function Today() {
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-raised">
               <motion.div className="h-full rounded-full bg-clear" initial={{ width: "100%" }} animate={{ width: `${(after / before) * 100}%` }} transition={{ duration: 1.2, delay: 0.3, ease: [0.16, 1, 0.3, 1] }} />
             </div>
-            <p className="mt-4 text-sm text-soft">{plan.narrative}</p>
+            <p className="mt-4 text-sm text-soft">{loc(plan.narrative)}</p>
           </div>
         </div>
       </section>
@@ -80,7 +80,7 @@ export default function Today() {
         {weather.map((item) => (
           <div key={item.label} className="card flex items-center gap-3 p-4">
             <item.icon size={18} className="shrink-0 text-faint" aria-hidden />
-            <div className="min-w-0"><dt className="truncate text-xs text-faint">{item.label}</dt><dd className="font-semibold tabular-nums">{item.value === null ? "–" : `${Math.round(item.value)} ${item.unit}`}</dd></div>
+            <div className="min-w-0"><dt className="truncate text-xs text-faint">{item.label}</dt><dd className="font-semibold tabular-nums">{item.value === null ? "–" : loc(`${Math.round(item.value)} ${item.unit}`)}</dd></div>
           </div>
         ))}
       </dl>
@@ -89,13 +89,13 @@ export default function Today() {
         <Reveal className="card p-5">
           <h2 className="font-display text-xl font-semibold">{t("forecastTitle")}</h2>
           <p className="mb-3 text-sm text-soft">{t("forecastSub")}</p>
-          <LineChart title={t("forecastTitle")} labels={labels} tickEvery={12} series={[{ name: "PM2.5", values: forecast.hours.map((hour) => hour.pm25), color: "var(--series-1)", area: true }]} />
+          <LineChart title={t("forecastTitle")} labels={labels} tickEvery={12} series={[{ name: loc("PM2.5"), values: forecast.hours.map((hour) => hour.pm25), color: "var(--series-1)", area: true }]} />
         </Reveal>
         <Reveal delay={0.05} className="card flex flex-col p-5">
           <h2 className="font-display text-xl font-semibold">{t("upNext")}</h2>
           <ul className="mt-3 flex-1 divide-y divide-line">
             {upcoming.map((item) => (
-              <li key={item.id} className="py-3"><p className="text-xs font-medium text-faint">{item.time_window.replace("-", " – ")}</p><p className="mt-0.5 text-sm font-semibold">{item.title}</p></li>
+              <li key={item.id} className="py-3"><p className="text-xs font-medium text-faint">{item.time_window.replace("-", " – ")}</p><p className="mt-0.5 text-sm font-semibold">{loc(item.title)}</p></li>
             ))}
           </ul>
           <Link href="/app/plan" className="btn-primary mt-3 w-full">{t("seeFullPlan")} <ArrowRight size={15} aria-hidden /></Link>

@@ -2,6 +2,8 @@
 
 **Product:** Vayu | **Document 3 of 4** | **Version:** 1.0
 
+> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+
 ---
 
 ## 1. Technology Stack & Rationale
@@ -417,12 +419,12 @@ vayu/
 │   ├── shared-types/          # OpenAPI-generated TS client + schemas
 │   ├── ui/                    # Design system
 │   └── i18n/                  # ICU message catalogues (en, hi, ...)
-├── data/
-│   ├── actions/               # Action catalogue (YAML)
+├── services/api/data/        # Lives inside the API so Vercel bundles it
+│   ├── actions/               # Action catalogue (JSON)
 │   ├── alternatives/
 │   ├── emission-factors/
 │   ├── rules/
-│   └── kb/                    # Approved KB sources + metadata
+│   └── kb/                    # KB sources + metadata
 ├── ml/                        # notebooks, training, model registry configs
 ├── evals/                     # golden sets, red-team prompts, graders
 ├── infra/                     # Terraform, Helm/ECS, Argo

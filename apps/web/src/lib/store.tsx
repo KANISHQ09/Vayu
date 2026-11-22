@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { dictionary, type MessageKey } from "./i18n";
+import { toHindi } from "./localize";
 import type { Household, JournalDay, Language, Scale, ThemeChoice } from "./types";
 
 const STORAGE_KEY = "vayu.v1";
@@ -46,6 +47,8 @@ interface Store extends Persisted {
   update: (patch: Partial<Persisted>) => void;
   reset: () => void;
   t: (key: MessageKey) => string;
+  /** Shows dynamic text and units in the active language. */
+  loc: (text: string) => string;
 }
 
 const Context = createContext<Store | null>(null);
@@ -83,6 +86,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     else document.documentElement.setAttribute("data-theme", state.theme);
   }, [state.language, state.theme]);
 
+  useEffect(() => {
+    // Next.js can restore its metadata title after hydration, so keep it in the active language.
+    const title = state.language === "hi" ? "वायु" : "Vayu";
+    const apply = () => { if (document.title !== title) document.title = title; };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [state.language]);
+
   const update = useCallback((patch: Partial<Persisted>) => setState((previous) => ({ ...previous, ...patch })), []);
   const reset = useCallback(() => {
     try {
@@ -92,9 +105,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     setState(initial);
   }, []);
-  const t = useCallback((key: MessageKey) => dictionary[state.language][key] ?? dictionary.en[key], [state.language]);
+  const loc = useCallback((text: string) => (state.language === "hi" ? toHindi(text) : text), [state.language]);
+  const t = useCallback((key: MessageKey) => loc(dictionary[state.language][key] ?? dictionary.en[key]), [state.language, loc]);
 
-  const value = useMemo(() => ({ ...state, ready, update, reset, t }), [state, ready, update, reset, t]);
+  const value = useMemo(() => ({ ...state, ready, update, reset, t, loc }), [state, ready, update, reset, t, loc]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

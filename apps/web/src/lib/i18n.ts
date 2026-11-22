@@ -18,9 +18,9 @@ const en = {
   feat3Title: "Help at every budget", feat3Body: "Free habits first, then options under ₹500, with payback shown.",
   feat4Title: "Honest trade-offs", feat4Body: "If a greener choice has a downside, we show it.",
   feat5Title: "Hindi and English", feat5Body: "Every screen and answer, in the language your family uses.",
-  feat6Title: "Private by design", feat6Body: "Your profile stays on this device. No names, no phone number, no ads.",
+  feat6Title: "Private by design", feat6Body: "Your profile is saved on this device. No names, no phone number, no ads.",
   ctaTitle: "Tomorrow's smog is already forecast. Be ready for it.", ctaBody: "Takes about two minutes. No sign-up.",
-  footerNote: "Educational guidance, not medical advice. In an emergency call 112.", footerData: "Air data: Open-Meteo / CAMS. Cigarette comparison: Berkeley Earth.",
+  footerNote: "Educational guidance, not medical advice. In an emergency call 112.", footerData: "Air data: Open-Meteo / CAMS. AI: Google Gemini. Cigarette comparison: Berkeley Earth.",
 
   navToday: "Today", navPlan: "Plan", navIndoor: "Indoor", navSwitch: "Switch", navAsk: "Ask", navJournal: "Journal", navSettings: "Settings",
 
@@ -42,7 +42,7 @@ const en = {
   commuteQ: "Main way of getting around", commuteKm: "One-way distance (km)", outdoorQ: "Daily walk or outdoor play?",
   m_none: "Stay home", m_walk: "Walk", m_cycle: "Cycle", m_bus: "Bus", m_metro: "Metro", m_motorbike: "Two-wheeler", m_auto: "Auto", m_petrol_car: "Petrol car", m_diesel_car: "Diesel car", m_ev: "Electric car",
   b_free: "Free only", b_under500: "Under ₹500", b_under5000: "Under ₹5,000", b_flexible: "Flexible",
-  consent: "I agree that Vayu can use this household and health information to personalise my plan. It is stored on this device, and I can delete it at any time.",
+  consent: "I agree that Vayu can use this household and health information to personalise my plan. It is saved on this device and sent to Vayu's server to calculate results. If I use Ask Vayu, my question, city, age groups and health flags also go to Google Gemini. I can delete my saved data at any time.",
 
   todayGreeting: "Today's air in", feelsLike: "Humidity", wind: "Wind", temp: "Temperature", mixing: "Mixing height",
   confidence: "Confidence", sampleWarning: "Live air data is unavailable, so you're seeing a sample winter pattern. Don't use it for real decisions.",
@@ -61,19 +61,19 @@ const en = {
   windowMinutes: "Window open each morning", minutes: "min", sealGaps: "Seal gaps", runPurifier: "Run purifier all day", runDiy: "Run a DIY filter all day", ventCooking: "Vent while cooking",
   indoorAvg: "Indoor average", outdoorAvg: "Outdoor average", yourUsual: "Your usual day", thisSetup: "This setup", outdoorLine: "Outdoor", indoorChart: "Today, hour by hour", ofOutdoor: "of outdoor level",
   purifierCheck: "Purifier check", purifierNone: "No purifier yet. A box-fan filter is the lowest-cost way to start.", adequate: "Strong enough for this room", notAdequate: "Undersized for this room", effective: "Effective CADR", target: "Recommended", filterHealth: "Filter health", cleanChanges: "clean air changes per hour",
-  mythTitle: "Myth check", myth1: "Houseplants clean smog", myth1b: "Far too slowly to matter in a real home.", myth2: "Steam or jaggery clears the lungs", myth2b: "No proven effect. Lowering exposure is what protects you.", myth3: "Ozone air cleaners are safer", myth3b: "Ozone itself harms the lungs. Avoid them.",
+  mythTitle: "Myth check", myth1: "Houseplants clean smog", myth1b: "Far too slowly to matter in a real home.", myth2: "Steam or jaggery clears the lungs", myth2b: "We found no official evidence for this. Lowering exposure is what protects you.", myth3: "Ozone air cleaners are safer", myth3b: "Ozone itself harms the lungs. Avoid them.",
 
   altTitle: "Cleaner switches", altSub: "Ranked for your household by impact, cost and effort. No brand pays for placement.",
   all: "All", transport: "Transport", cooking_c: "Cooking", heating: "Heating", waste: "Waste", shopping: "Shopping", community: "Community",
   perMonth: "a month", upfront: "Upfront", saves: "Saves", payback: "Pays back in", months: "months", costsMore: "Costs more to run", overBudget: "Above your budget", score: "Fit score", howScored: "How this is scored", scoreImpact: "Impact", scoreCost: "Cost fit", scoreEffort: "Ease", noneFound: "Nothing in this category fits your household yet.", co2Up: "more CO₂e",
 
-  askTitle: "Ask Vayu", askSub: "Answers use your household, today's air and vetted sources.", askPlaceholder: "Ask about masks, windows, school…", send: "Send", thinking: "Thinking", retrieving: "Checking vetted sources", tools: "Running your numbers", verifying: "Verifying every number",
+  askTitle: "Ask Vayu", askSub: "Answers use your household, today's air and public health sources.", askPlaceholder: "Ask about masks, windows, school…", send: "Send", thinking: "Thinking", retrieving: "Checking health sources", tools: "Running your numbers", verifying: "Verifying every number",
   q1: "Is it safe to walk this morning?", q2: "When should I open the windows?", q3: "Which mask should my family use?", q4: "Do plants clean indoor air?", q5: "What's the cheapest way to protect my child?",
   modeAi: "AI answer, numbers verified", modeRules: "Rules-only answer", modeSafety: "Safety response", chatError: "I couldn't answer that. Please try again.", aiDisclaimer: "Educational only. For symptoms, see a doctor. Emergency: 112.",
 
   journalTitle: "Impact Journal", journalSub: "Everything your family has done, added up.", daysTracked: "Days tracked", avgCut: "Average exposure cut", co2Saved: "CO₂e avoided", pmSaved: "PM2.5 kept out of the city", last7: "Exposure cut, last 7 days", emptyJournal: "Tick off a step in today's plan and your first entry appears here.", goToPlan: "Go to today's plan", copySummary: "Copy summary", copied: "Copied", shareLine: "Our family cut smog exposure by an average of",
 
-  settingsTitle: "Settings", language: "Language", aqiScale: "AQI scale", appearance: "Appearance", system: "System", light: "Light", dark: "Dark", showCig: "Show cigarette comparison", editHome: "Edit my household", privacy: "Your data", privacyBody: "Your profile and journal are stored only in this browser. Questions you ask are sent to our server, without your name or address.", exportData: "Export my data", deleteData: "Delete all my data", confirmDelete: "This permanently removes your profile and journal from this device. Continue?", cancel: "Cancel", confirm: "Yes, delete",
+  settingsTitle: "Settings", language: "Language", aqiScale: "AQI scale", appearance: "Appearance", system: "System", light: "Light", dark: "Dark", showCig: "Show cigarette comparison", editHome: "Edit my household", privacy: "Your data", privacyBody: "Your profile and journal are saved only in this browser. Vayu's server uses your household details to calculate results and does not store them. If you use Ask Vayu, your question, city, age groups and health flags go to Google Gemini, so please don't type names or addresses.", exportData: "Export my data", deleteData: "Delete all my data", confirmDelete: "This permanently removes your profile and journal from this device. Continue?", cancel: "Cancel", confirm: "Yes, delete",
   good: "Good", satisfactory: "Satisfactory", moderate: "Moderate", poor: "Poor", very_poor: "Very poor", severe: "Severe", usg: "Unhealthy for sensitive groups", unhealthy: "Unhealthy", very_unhealthy: "Very unhealthy", hazardous: "Hazardous",
 };
 
@@ -99,9 +99,9 @@ const hi: Record<MessageKey, string> = {
   feat3Title: "हर बजट में मदद", feat3Body: "पहले मुफ़्त आदतें, फिर ₹500 से कम के विकल्प, लागत वसूली के साथ।",
   feat4Title: "सच्चे फ़ायदे-नुकसान", feat4Body: "अगर किसी हरित विकल्प का नुकसान भी है, तो हम वह भी दिखाते हैं।",
   feat5Title: "हिंदी और अंग्रेज़ी", feat5Body: "हर स्क्रीन और हर जवाब, आपके परिवार की भाषा में।",
-  feat6Title: "निजता सबसे पहले", feat6Body: "आपकी प्रोफ़ाइल इसी डिवाइस पर रहती है। न नाम, न फ़ोन नंबर, न विज्ञापन।",
+  feat6Title: "निजता सबसे पहले", feat6Body: "आपकी प्रोफ़ाइल इसी डिवाइस पर सहेजी जाती है। न नाम, न फ़ोन नंबर, न विज्ञापन।",
   ctaTitle: "कल का स्मॉग पहले से अनुमानित है। उसके लिए तैयार रहें।", ctaBody: "लगभग दो मिनट लगते हैं। साइन-अप नहीं।",
-  footerNote: "यह शैक्षिक जानकारी है, चिकित्सा सलाह नहीं। आपात स्थिति में 112 पर कॉल करें।", footerData: "वायु डेटा: Open-Meteo / CAMS। सिगरेट तुलना: Berkeley Earth।",
+  footerNote: "यह शैक्षिक जानकारी है, चिकित्सा सलाह नहीं। आपात स्थिति में 112 पर कॉल करें।", footerData: "वायु डेटा: Open-Meteo / CAMS। AI: जेमिनी। सिगरेट तुलना: Berkeley Earth।",
 
   navToday: "आज", navPlan: "योजना", navIndoor: "घर के अंदर", navSwitch: "बदलाव", navAsk: "पूछें", navJournal: "जर्नल", navSettings: "सेटिंग्स",
 
@@ -123,7 +123,7 @@ const hi: Record<MessageKey, string> = {
   commuteQ: "आने-जाने का मुख्य साधन", commuteKm: "एक तरफ़ की दूरी (किमी)", outdoorQ: "रोज़ सैर या बाहर खेलना?",
   m_none: "घर पर रहते हैं", m_walk: "पैदल", m_cycle: "साइकिल", m_bus: "बस", m_metro: "मेट्रो", m_motorbike: "दोपहिया", m_auto: "ऑटो", m_petrol_car: "पेट्रोल कार", m_diesel_car: "डीज़ल कार", m_ev: "इलेक्ट्रिक कार",
   b_free: "सिर्फ़ मुफ़्त", b_under500: "₹500 से कम", b_under5000: "₹5,000 से कम", b_flexible: "लचीला",
-  consent: "मैं सहमत हूँ कि Vayu मेरी योजना बनाने के लिए इस घर और स्वास्थ्य की जानकारी का उपयोग करे। यह इसी डिवाइस पर रहती है और मैं इसे कभी भी हटा सकता/सकती हूँ।",
+  consent: "मैं सहमत हूँ कि Vayu मेरी योजना बनाने के लिए इस घर और स्वास्थ्य की जानकारी का उपयोग करे। यह इसी डिवाइस पर सहेजी जाती है और नतीजे निकालने के लिए Vayu के सर्वर पर भेजी जाती है। Vayu से पूछने पर मेरा सवाल, शहर, आयु वर्ग और स्वास्थ्य संकेत गूगल जेमिनी को भी जाते हैं। मैं अपना सहेजा डेटा कभी भी हटा सकता/सकती हूँ।",
 
   todayGreeting: "आज की हवा", feelsLike: "नमी", wind: "हवा की गति", temp: "तापमान", mixing: "मिक्सिंग ऊँचाई",
   confidence: "भरोसा", sampleWarning: "लाइव डेटा उपलब्ध नहीं है, इसलिए आप सर्दियों का नमूना पैटर्न देख रहे हैं। असली फ़ैसलों के लिए इसका उपयोग न करें।",
@@ -142,19 +142,19 @@ const hi: Record<MessageKey, string> = {
   windowMinutes: "हर सुबह खिड़की खुली", minutes: "मिनट", sealGaps: "दरारें बंद करें", runPurifier: "प्यूरीफ़ायर दिन भर चलाएँ", runDiy: "DIY फ़िल्टर दिन भर चलाएँ", ventCooking: "पकाते समय हवा बाहर निकालें",
   indoorAvg: "घर के अंदर औसत", outdoorAvg: "बाहर का औसत", yourUsual: "आपका सामान्य दिन", thisSetup: "यह व्यवस्था", outdoorLine: "बाहर", indoorChart: "आज, घंटे-दर-घंटे", ofOutdoor: "बाहरी स्तर का",
   purifierCheck: "प्यूरीफ़ायर जाँच", purifierNone: "अभी प्यूरीफ़ायर नहीं है। बॉक्स-फ़ैन फ़िल्टर शुरुआत का सबसे सस्ता तरीक़ा है।", adequate: "इस कमरे के लिए पर्याप्त", notAdequate: "इस कमरे के लिए छोटा", effective: "प्रभावी CADR", target: "अनुशंसित", filterHealth: "फ़िल्टर की स्थिति", cleanChanges: "स्वच्छ वायु बदलाव प्रति घंटा",
-  mythTitle: "भ्रम की जाँच", myth1: "घर के पौधे स्मॉग साफ़ करते हैं", myth1b: "असली घर में असर के लिए बहुत धीमे हैं।", myth2: "भाप या गुड़ फेफड़े साफ़ करते हैं", myth2b: "इसका कोई सिद्ध असर नहीं। जोखिम घटाना ही बचाव है।", myth3: "ओज़ोन एयर क्लीनर ज़्यादा सुरक्षित हैं", myth3b: "ओज़ोन खुद फेफड़ों को नुकसान पहुँचाती है। इनसे बचें।",
+  mythTitle: "भ्रम की जाँच", myth1: "घर के पौधे स्मॉग साफ़ करते हैं", myth1b: "असली घर में असर के लिए बहुत धीमे हैं।", myth2: "भाप या गुड़ फेफड़े साफ़ करते हैं", myth2b: "हमें इसका कोई आधिकारिक प्रमाण नहीं मिला। जोखिम घटाना ही बचाव है।", myth3: "ओज़ोन एयर क्लीनर ज़्यादा सुरक्षित हैं", myth3b: "ओज़ोन खुद फेफड़ों को नुकसान पहुँचाती है। इनसे बचें।",
 
   altTitle: "स्वच्छ बदलाव", altSub: "आपके घर के लिए असर, लागत और मेहनत के आधार पर क्रम। कोई ब्रांड पैसे देकर ऊपर नहीं आता।",
   all: "सभी", transport: "परिवहन", cooking_c: "खाना पकाना", heating: "हीटिंग", waste: "कचरा", shopping: "ख़रीदारी", community: "समुदाय",
   perMonth: "प्रति माह", upfront: "शुरुआती लागत", saves: "बचत", payback: "लागत वसूली", months: "महीने", costsMore: "चलाने में महँगा", overBudget: "आपके बजट से ऊपर", score: "उपयुक्तता स्कोर", howScored: "स्कोर कैसे बनता है", scoreImpact: "असर", scoreCost: "लागत", scoreEffort: "आसानी", noneFound: "इस श्रेणी में अभी आपके घर के लिए कुछ नहीं है।", co2Up: "ज़्यादा CO₂e",
 
-  askTitle: "Vayu से पूछें", askSub: "जवाब आपके घर, आज की हवा और जाँचे हुए स्रोतों पर आधारित हैं।", askPlaceholder: "मास्क, खिड़की, स्कूल के बारे में पूछें…", send: "भेजें", thinking: "सोच रहा है", retrieving: "जाँचे हुए स्रोत देख रहा है", tools: "आपके आँकड़े निकाल रहा है", verifying: "हर आँकड़े की जाँच कर रहा है",
+  askTitle: "Vayu से पूछें", askSub: "जवाब आपके घर, आज की हवा और सार्वजनिक स्वास्थ्य स्रोतों पर आधारित हैं।", askPlaceholder: "मास्क, खिड़की, स्कूल के बारे में पूछें…", send: "भेजें", thinking: "सोच रहा है", retrieving: "स्वास्थ्य स्रोत देख रहा है", tools: "आपके आँकड़े निकाल रहा है", verifying: "हर आँकड़े की जाँच कर रहा है",
   q1: "क्या आज सुबह टहलना सुरक्षित है?", q2: "खिड़कियाँ कब खोलनी चाहिए?", q3: "मेरे परिवार को कौन सा मास्क पहनना चाहिए?", q4: "क्या पौधे घर की हवा साफ़ करते हैं?", q5: "बच्चे को बचाने का सबसे सस्ता तरीक़ा क्या है?",
   modeAi: "AI जवाब, आँकड़े सत्यापित", modeRules: "नियम-आधारित जवाब", modeSafety: "सुरक्षा संदेश", chatError: "मैं इसका जवाब नहीं दे पाया। कृपया फिर कोशिश करें।", aiDisclaimer: "केवल शैक्षिक। लक्षण हों तो डॉक्टर को दिखाएँ। आपात स्थिति: 112।",
 
   journalTitle: "इम्पैक्ट जर्नल", journalSub: "आपके परिवार के सभी कदमों का हिसाब।", daysTracked: "दर्ज दिन", avgCut: "औसत एक्सपोज़र कमी", co2Saved: "बचा CO₂e", pmSaved: "शहर से दूर रखा PM2.5", last7: "एक्सपोज़र में कमी, पिछले 7 दिन", emptyJournal: "आज की योजना में कोई कदम पूरा करें और आपकी पहली प्रविष्टि यहाँ दिखेगी।", goToPlan: "आज की योजना पर जाएँ", copySummary: "सारांश कॉपी करें", copied: "कॉपी हो गया", shareLine: "हमारे परिवार ने स्मॉग एक्सपोज़र औसतन इतना घटाया:",
 
-  settingsTitle: "सेटिंग्स", language: "भाषा", aqiScale: "AQI पैमाना", appearance: "दिखावट", system: "सिस्टम", light: "हल्का", dark: "गहरा", showCig: "सिगरेट तुलना दिखाएँ", editHome: "मेरे घर की जानकारी बदलें", privacy: "आपका डेटा", privacyBody: "आपकी प्रोफ़ाइल और जर्नल सिर्फ़ इसी ब्राउज़र में रहते हैं। आपके सवाल हमारे सर्वर पर जाते हैं, बिना नाम या पते के।", exportData: "मेरा डेटा निर्यात करें", deleteData: "मेरा सारा डेटा हटाएँ", confirmDelete: "इससे आपकी प्रोफ़ाइल और जर्नल इस डिवाइस से हमेशा के लिए हट जाएँगे। जारी रखें?", cancel: "रद्द करें", confirm: "हाँ, हटाएँ",
+  settingsTitle: "सेटिंग्स", language: "भाषा", aqiScale: "AQI पैमाना", appearance: "दिखावट", system: "सिस्टम", light: "हल्का", dark: "गहरा", showCig: "सिगरेट तुलना दिखाएँ", editHome: "मेरे घर की जानकारी बदलें", privacy: "आपका डेटा", privacyBody: "आपकी प्रोफ़ाइल और जर्नल सिर्फ़ इसी ब्राउज़र में सहेजे जाते हैं। Vayu का सर्वर नतीजे निकालने के लिए आपके घर की जानकारी का उपयोग करता है और उसे संग्रहित नहीं करता। Vayu से पूछने पर आपका सवाल, शहर, आयु वर्ग और स्वास्थ्य संकेत गूगल जेमिनी को जाते हैं, इसलिए कृपया नाम या पता न लिखें।", exportData: "मेरा डेटा निर्यात करें", deleteData: "मेरा सारा डेटा हटाएँ", confirmDelete: "इससे आपकी प्रोफ़ाइल और जर्नल इस डिवाइस से हमेशा के लिए हट जाएँगे। जारी रखें?", cancel: "रद्द करें", confirm: "हाँ, हटाएँ",
   good: "अच्छी", satisfactory: "संतोषजनक", moderate: "मध्यम", poor: "ख़राब", very_poor: "बहुत ख़राब", severe: "गंभीर", usg: "संवेदनशील लोगों के लिए अस्वस्थ", unhealthy: "अस्वस्थ", very_unhealthy: "बहुत अस्वस्थ", hazardous: "ख़तरनाक",
 };
 

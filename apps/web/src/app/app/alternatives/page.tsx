@@ -15,7 +15,7 @@ const CATEGORIES: { value: string; label: MessageKey }[] = [
 const EFFORT: MessageKey[] = ["easy", "medium", "hard"];
 
 export default function Alternatives() {
-  const { t, household, language } = useStore();
+  const { t, loc, household, language } = useStore();
   const [category, setCategory] = useState("all");
   const result = useAsync(() => api.alternatives(household!, language), [household, language]);
   const items = useMemo(() => (result.data?.items ?? []).filter((item) => category === "all" || item.category === category), [result.data, category]);
@@ -36,8 +36,8 @@ export default function Alternatives() {
             <motion.li layout key={item.id} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.25, delay: Math.min(index * 0.025, 0.2) }} className="card flex flex-col p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-semibold sm:text-lg">{item.title}</h2>
-                  <p className="mt-1 text-sm text-soft">{item.detail}</p>
+                  <h2 className="font-semibold sm:text-lg">{loc(item.title)}</h2>
+                  <p className="mt-1 text-sm text-soft">{loc(item.detail)}</p>
                 </div>
                 <div className="shrink-0 text-right" title={t("score")}>
                   <p className="font-display text-2xl font-semibold tabular-nums">{item.score}</p>
@@ -46,8 +46,8 @@ export default function Alternatives() {
               </div>
 
               <dl className="mt-4 grid grid-cols-3 gap-2 text-sm">
-                <div><dt className="text-xs text-faint">PM2.5</dt><dd className="font-semibold tabular-nums">{f(item.monthly.pm25_g)} g</dd></div>
-                <div><dt className="text-xs text-faint">CO₂e</dt><dd className="font-semibold tabular-nums">{item.monthly.co2e_kg < 0 ? `+${f(Math.abs(item.monthly.co2e_kg))} kg` : `${f(item.monthly.co2e_kg)} kg`}</dd></div>
+                <div><dt className="text-xs text-faint">{loc("PM2.5")}</dt><dd className="font-semibold tabular-nums">{loc(`${f(item.monthly.pm25_g)} g`)}</dd></div>
+                <div><dt className="text-xs text-faint">{loc("CO₂e")}</dt><dd className="font-semibold tabular-nums">{loc(item.monthly.co2e_kg < 0 ? `+${f(Math.abs(item.monthly.co2e_kg))} kg` : `${f(item.monthly.co2e_kg)} kg`)}</dd></div>
                 <div><dt className="text-xs text-faint">{item.monthly.inr < 0 ? t("costsMore") : t("saves")}</dt><dd className="font-semibold tabular-nums">₹{f(Math.abs(item.monthly.inr))}</dd></div>
               </dl>
               <p className="mt-1 text-xs text-faint">{t("perMonth")}{item.monthly.co2e_kg < 0 ? ` · + = ${t("co2Up")}` : ""}</p>

@@ -6,6 +6,8 @@
 
 **Team assumed (from PRD):** 1 PM, 1 designer, 2 frontend/mobile, 3 backend, 1 data/ML, 1 AI engineer, 1 DevOps, 1 QA, part-time clinical advisor and content editor.
 
+> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+
 ---
 
 ## 1. Phase Overview
@@ -136,7 +138,7 @@ gantt
 
 - **Trunk-based with short-lived branches** (recommended: fast CI/CD, fewer merge conflicts). Alternative: GitFlow (heavier; only if formal release trains required).
 - Branches: `main` (always deployable), `feat/<ticket>-slug`, `fix/<ticket>-slug`, `hotfix/<ticket>`, `release/<version>` (mobile store builds only).
-- Rules: PRs ≤ 400 lines where possible; 1 approval (2 for `impact/`, `safety/`, `auth/`, `data/rules/` via CODEOWNERS); required checks (lint, tests, security scan, eval suite for prompt/KB changes); squash merge; Conventional Commits; semantic versioning; protected `main`; signed commits for infra.
+- Rules: PRs ≤ 400 lines where possible; 1 approval (2 for `impact/`, `safety/`, `auth/`, `services/api/data/rules/` via CODEOWNERS); required checks (lint, tests, security scan, eval suite for prompt/KB changes); squash merge; Conventional Commits; semantic versioning; protected `main`; signed commits for infra.
 - Content (KB/rules/catalogues) changes follow the same PR flow plus clinical reviewer approval label.
 
 ## 6. Folder Creation Order
@@ -147,9 +149,9 @@ gantt
 4. `packages/shared-types`, `packages/i18n`, `packages/ui`
 5. `apps/mobile`, `apps/web`
 6. `modules/airdata`, `services/workers` (ingestion), `ml/`
-7. `data/rules`, `data/actions`, `data/alternatives`, `data/emission-factors`; `modules/rules`, `modules/impact`
+7. `services/api/data/rules`, `actions`, `alternatives`, `emission-factors`; `modules/rules`, `modules/impact`
 8. `modules/plan`, `modules/alternatives`
-9. `data/kb`, `modules/kb`, `services/ai-orchestrator`, `evals/`
+9. `services/api/data/kb`, `modules/kb`, `services/ai-orchestrator`, `evals/`
 10. `modules/notify`, `services/whatsapp-gateway`
 11. `modules/community`, `apps/admin`, `modules/admin`
 

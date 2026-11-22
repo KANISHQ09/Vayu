@@ -12,7 +12,7 @@ from app.main import app
 
 from app.core import config, limits
 from app.core.schemas import ChatRequest, Household, Member
-from app.modules import airdata, alternatives, assistant, plan, safety
+from app.modules import airdata, alternatives, assistant, language, plan, safety
 from app.modules.impact import ImpactEngine, baseline, household_tier, indoor_series, purifier_check
 
 WINTER_DAY = [260, 255, 250, 245, 250, 270, 300, 330, 340, 300, 240, 190, 150, 120, 110, 125, 160, 210, 260, 290, 310, 300, 285, 270]
@@ -165,6 +165,11 @@ def test_ordinary_questions_are_not_escalated(text):
     assert safety.classify_input(text) == "safe"
 
 
+def test_conditional_health_advice_is_not_treated_as_diagnosis():
+    assert safety.output_is_safe("If you have asthma, follow your doctor's plan.")
+    assert not safety.output_is_safe("You have asthma.")
+
+
 def test_unsafe_output_is_blocked():
     assert not safety.output_is_safe("Take 200 mg of this daily")
     assert not safety.output_is_safe("You should use an ozone generator")
@@ -286,9 +291,111 @@ def test_provider_failure_falls_back_to_rules(llm_on):
 
 
 def test_truncated_answer_is_not_shown(llm_on):
-    client = FakeClient([reply("Wear a mask because", finish=types.FinishReason.MAX_TOKENS)])
+    client = FakeClient([reply("Cut-off draft sentence", finish=types.FinishReason.MAX_TOKENS)])
     events = collect(ChatRequest(household=family(), message="what about masks"), client)
-    assert "because" not in text_of(events) and events[-1]["data"]["mode"] == "rules"
+    assert "Cut-off" not in text_of(events) and events[-1]["data"]["mode"] == "rules"
+
+
+@pytest.mark.parametrize("message,ui,expected", [
+    ("Which mask should I wear?", "hi", "en"),
+    ("Is it safe to walk now?", "en", "en"),
+    ("When should I open the windows today?", "hi", "en"),
+    ("The air looks bad, what now?", "hi", "en"),
+    ("मुझे कौन सा मास्क पहनना चाहिए?", "en", "hi"),
+    ("क्या N95 ठीक है?", "en", "hi"),
+    ("aaj bachhe ko bahar khelne bhejna theek hai kya?", "en", "hinglish"),
+    ("kaunsa mask pehnu?", "hi", "hinglish"),
+    ("N95 mask kaisa hai", "en", "hinglish"),
+    ("muje khasi h", "en", "hinglish"),
+    ("mjhe bukhar hai", "en", "hinglish"),
+    ("gale me dard ho rha h", "en", "hinglish"),
+    ("I have a cough", "hi", "en"),
+    ("dry cough", "en", "roman"),
+    ("mask", "hi", "hi"),
+    ("mask", "en", "en"),
+])
+def test_reply_language_follows_the_question(message, ui, expected):
+    assert language.detect_reply_language(message, ui) == expected
+
+
+@pytest.mark.parametrize("answer,target,ok", [
+    ("Wear a fitted N95 outdoors [kb_masks].", "en", True),
+    ("घर के अंदर रहें।", "en", False),
+    ("बाहर N95 पहनें और AQI देखें [kb_masks]।", "hi", True),
+    ("N95 respirator kapde ke mask se behtar hai aur fit zaroori hai", "hi", False),
+    ("Aaj bahar jaana theek nahi hai.", "hinglish", True),
+    ("Please stay indoors today.", "hinglish", False),
+    ("If symptoms continue, please see a doctor and keep the windows closed today.", "hinglish", False),
+    ("Aaj बाहर मत जाइए.", "hinglish", False),
+])
+def test_language_check(answer, target, ok):
+    assert language.matches_language(answer, target) is ok
+
+
+def test_chat_regenerates_wrong_script(llm_on):
+    client = FakeClient([
+        reply("N95 respirator kapde ke mask se behtar hai aur fit zaroori hai [kb_masks]."),
+        reply("N95 कपड़े के मास्क से बेहतर बचाता है [kb_masks]।"),
+    ])
+    events = collect(ChatRequest(household=family(), language="hi", message="कौन सा मास्क अच्छा है?"), client)
+    assert len(client.calls) == 2 and "कपड़े" in text_of(events) and events[-1]["data"]["mode"] == "ai"
+
+
+@pytest.mark.parametrize("message,marker", [
+    ("my father has chest pain", "Call"),
+    ("सीने में दर्द हो रहा है", "कॉल"),
+    ("papa ko seene me dard hai", "call karein"),
+])
+def test_emergency_reply_uses_question_language(llm_on, message, marker):
+    events = collect(ChatRequest(household=family(), language="hi", message=message), FakeClient([]))
+    assert marker in text_of(events)
+
+
+@pytest.mark.parametrize("text", ["muje khasi h", "I have a cough", "मुझे खाँसी है", "bachhe ko bukhar hai"])
+def test_symptoms_are_recognised(text):
+    assert safety.mentions_symptom(text)
+
+
+@pytest.mark.parametrize("text", ["saans lene me dikkat ho rahi hai", "sans nhi aa rahi", "sine me dard hai"])
+def test_hinglish_emergencies_escalate(text):
+    assert safety.classify_input(text) == "emergency"
+
+
+def test_symptom_chat_gets_warning_signs_and_direct_instruction(llm_on):
+    client = FakeClient([reply("Aapko khansi hai to ghar ke andar rahein aur doctor se milein [kb_emergency].")])
+    events = collect(ChatRequest(household=family(), language="en", message="muje khasi h"), client)
+    prompt = client.calls[0]["contents"][-1].parts[0].text
+    assert "kb_emergency" in prompt and "Speak to them directly" in prompt and "Roman" in prompt
+    assert events[-1]["data"]["mode"] == "ai" and events[-1]["data"]["sources"][0]["id"] == "kb_emergency"
+
+
+def test_sample_air_data_is_never_given_to_the_model(monkeypatch):
+    async def demo_now(_):
+        return {"source": "demo", "current": {"pm25": 300.0}, "aqi": {"cpcb": {"aqi": 389}}}
+    monkeypatch.setattr(airdata, "now_payload", demo_now)
+    result = asyncio.run(assistant.run_tool("get_air_quality", {}, family(), "en"))
+    assert result["unavailable"] is True and "389" not in json.dumps(result)
+
+
+def test_rules_answer_hides_sample_air_numbers(monkeypatch):
+    async def demo_now(_):
+        return {"source": "demo", "city": {"name": config.city("delhi")["name"]}, "current": {"pm25": 300.0}, "aqi": {"cpcb": {"aqi": 389}}}
+    monkeypatch.setattr(airdata, "now_payload", demo_now)
+    request = ChatRequest(household=family(), message="kaunsa mask pehnu?")
+    answer = asyncio.run(assistant._rules_only_answer(request, [], "hinglish"))
+    assert "389" not in answer and "available nahi" in answer
+
+
+def test_rules_fallback_supports_hinglish(llm_on):
+    client = FakeClient([reply(finish=types.FinishReason.SAFETY)])
+    events = collect(ChatRequest(household=family(), language="en", message="kaunsa mask pehnu?"), client)
+    assert "abhi CPCB AQI" in text_of(events) and events[-1]["data"]["mode"] == "rules"
+
+
+def test_every_knowledge_entry_records_its_source_check():
+    for entry in config.knowledge_base():
+        assert entry["url"].startswith("https://") and entry["source_check"]
+        assert entry["status"] == "draft_pending_clinical_review"
 
 
 def test_global_budget_stops_ai_calls(llm_on, monkeypatch):

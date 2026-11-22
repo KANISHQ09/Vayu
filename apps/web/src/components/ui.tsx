@@ -10,10 +10,11 @@ import { useStore } from "@/lib/store";
 const COUNT_MS = 900;
 
 export function Logo({ href = "/" }: { href?: string }) {
+  const { t } = useStore();
   return (
     <Link href={href} className="inline-flex items-center gap-2 font-display text-xl font-semibold tracking-tight">
       <span className="relative grid h-8 w-8 place-items-center rounded-[10px] bg-ink text-canvas"><Wind size={18} aria-hidden /></span>
-      Vayu
+      {t("brand")}
     </Link>
   );
 }

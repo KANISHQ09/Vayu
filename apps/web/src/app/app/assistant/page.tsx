@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { PageHeader } from "@/components/ui";
 import { streamChat } from "@/lib/api";
 import type { MessageKey } from "@/lib/i18n";
+import { localizeAnswer } from "@/lib/localize";
 import { useStore } from "@/lib/store";
 import type { Source } from "@/lib/types";
 
@@ -96,7 +97,7 @@ export default function Assistant() {
             <motion.div key={index} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex max-w-[92%] gap-3">
               <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-raised"><Wind size={16} aria-hidden /></span>
               <div className="card min-w-0 rounded-tl-md p-4">
-                <RichText text={message.content} sources={message.sources} />
+                <RichText text={localizeAnswer(message.content)} sources={message.sources} />
                 {message.mode && (
                   <div className="mt-3 border-t border-line pt-2.5">
                     <p className="flex items-center gap-1.5 text-xs font-medium text-faint"><ShieldCheck size={13} aria-hidden />{modeLabel(message.mode)}</p>
@@ -123,9 +124,9 @@ export default function Assistant() {
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={submit} className="sticky bottom-20 mt-5 lg:bottom-4">
-        <div className="flex items-center gap-2 rounded-full border border-line bg-panel p-1.5 shadow-lg focus-within:border-faint">
-          <input value={input} onChange={(event) => setInput(event.target.value)} maxLength={1000} placeholder={t("askPlaceholder")} aria-label={t("askPlaceholder")} className="min-h-10 min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-faint" />
+      <form onSubmit={submit} className="sticky bottom-[3.75rem] z-10 -mx-1 mt-5 bg-canvas px-1 pb-2 pt-2 lg:bottom-0 lg:pb-4">
+        <div className="flex items-center gap-2 rounded-full border border-line bg-panel p-1.5 shadow-lg transition focus-within:border-clear focus-within:ring-1 focus-within:ring-clear">
+          <input value={input} onChange={(event) => setInput(event.target.value)} maxLength={1000} placeholder={t("askPlaceholder")} aria-label={t("askPlaceholder")} className="min-h-10 min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-faint focus-visible:outline-none" />
           <button type="submit" disabled={busy || !input.trim()} aria-label={t("send")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-canvas transition disabled:opacity-40"><ArrowUp size={18} aria-hidden /></button>
         </div>
         <p className="mt-1.5 text-center text-[11px] text-faint">{t("aiDisclaimer")}</p>

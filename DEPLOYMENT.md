@@ -1,5 +1,7 @@
 # Deploying Vayu on Vercel
 
+**Current deployment:** https://vayu-rust.vercel.app/
+
 The website and API deploy as one Vercel project on one domain. Vercel sends `/api/*` to FastAPI and everything else to Next.js. The Gemini key stays on the server.
 
 ```text
@@ -43,7 +45,7 @@ Check **Settings > Functions > Function Region** shows **Mumbai (bom1)**. If you
 
 ## 5. Check the live site
 
-- `https://YOUR-SITE.vercel.app/api/health` shows `{"status":"ok"}`.
+- `https://YOUR-SITE.vercel.app/api/health` shows `"status":"ok"`, and `ai_setup` shows `true` for both `gemini_key` and `spend_cap_store`.
 - The landing page shows a Delhi AQI labelled **Model estimate**, not **Sample data**.
 - Finish onboarding and confirm a plan appears.
 - Toggle a habit in the "Try it" section and confirm the number changes.
@@ -51,7 +53,12 @@ Check **Settings > Functions > Function Region** shows **Mumbai (bom1)**. If you
 - Ask "My father has chest pain" and confirm the 112/108 message appears.
 - Switch to Hindi and reload.
 
-If the assistant says **Rules-only answer**, check the Function logs for `spend-cap store` or `Gemini API error`.
+If the assistant says **Rules-only answer**:
+
+1. Open `/api/health`.
+2. If `gemini_key` is `false`, add `GEMINI_API_KEY` and redeploy.
+3. If `spend_cap_store` is `false`, connect Upstash and redeploy. The variables must be named `KV_REST_API_URL` and `KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`, with no custom prefix.
+4. If both are `true`, check the Function logs for `spend-cap store` or `Gemini API error`.
 
 ## Updating
 

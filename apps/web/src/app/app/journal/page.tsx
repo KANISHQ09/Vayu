@@ -14,7 +14,7 @@ function lastSevenDays() {
 }
 
 export default function Journal() {
-  const { t, journal, language } = useStore();
+  const { t, loc, journal, language } = useStore();
   const [copied, setCopied] = useState(false);
   const entries = useMemo(() => Object.values(journal).sort((a, b) => a.date.localeCompare(b.date)), [journal]);
   const week = useMemo(() => lastSevenDays().map((date) => ({ date, percent: journal[date]?.percent ?? 0, logged: Boolean(journal[date]) })), [journal]);
@@ -45,7 +45,7 @@ export default function Journal() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${t("shareLine")} ${Math.round(average)}% (${entries.length} ${t("daysTracked").toLowerCase()}). Vayu`);
+      await navigator.clipboard.writeText(`${t("shareLine")} ${Math.round(average)}% (${entries.length} ${t("daysTracked").toLowerCase()}). ${t("brand")}`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -61,7 +61,7 @@ export default function Journal() {
         {stats.map((stat, index) => (
           <Reveal key={stat.label} delay={index * 0.05} className="card p-5">
             <p className="text-xs text-faint">{stat.label}</p>
-            <p className="mt-1 font-display text-4xl font-semibold"><CountUp value={stat.value} digits={stat.digits} /><span className="ml-1 font-sans text-sm font-medium text-soft">{stat.unit}</span></p>
+            <p className="mt-1 font-display text-4xl font-semibold"><CountUp value={stat.value} digits={stat.digits} /><span className="ml-1 font-sans text-sm font-medium text-soft">{loc(stat.unit)}</span></p>
           </Reveal>
         ))}
       </div>

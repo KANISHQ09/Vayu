@@ -36,10 +36,11 @@ function Choices<T extends string>({ value, options, onChange, columns = "grid-c
 }
 
 function Slider({ value, min, max, step = 1, suffix, onChange, label }: { value: number; min: number; max: number; step?: number; suffix: string; onChange: (value: number) => void; label: string }) {
+  const { loc } = useStore();
   return (
     <div className="flex items-center gap-4">
       <input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-11 flex-1 accent-[rgb(var(--clear))]" />
-      <output className="w-24 text-right text-sm font-semibold tabular-nums">{value} {suffix}</output>
+      <output className="w-24 text-right text-sm font-semibold tabular-nums">{value} {loc(suffix)}</output>
     </div>
   );
 }

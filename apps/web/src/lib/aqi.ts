@@ -26,8 +26,12 @@ export const readAqi = (pair: AqiPair, scale: Scale) => pair[scale];
 /** Maps PM2.5 to how dense the animated smog should look (0 clear, 1 heavy). */
 export const smogDensity = (pm25: number) => Math.max(0.04, Math.min(1, Math.pow(pm25 / 320, 0.8)));
 
-export const formatHour = (iso: string) => {
+export const formatHour = (iso: string, locale = "en") => {
   const hour = Number(iso.slice(11, 13));
+  if (locale === "hi") {
+    const part = hour < 5 || hour >= 20 ? "रात" : hour < 12 ? "सुबह" : hour < 16 ? "दोपहर" : "शाम";
+    return `${part} ${hour % 12 || 12}`;
+  }
   const suffix = hour < 12 ? "am" : "pm";
   return `${hour % 12 || 12}${suffix}`;
 };

@@ -16,7 +16,7 @@ function niceMax(value: number) {
 }
 
 export function LineChart({ series, labels, tickEvery, title, unit = "µg/m³" }: { series: Series[]; labels: string[]; tickEvery: number; title: string; unit?: string }) {
-  const { t } = useStore();
+  const { t, loc } = useStore();
   const reduced = useReducedMotion();
   const gradient = useId();
   const box = useRef<SVGSVGElement>(null);
@@ -107,7 +107,7 @@ export function LineChart({ series, labels, tickEvery, title, unit = "µg/m³" }
                   <span className="font-semibold tabular-nums text-ink">{Math.round(item.values[hover])}</span>
                 </p>
               ))}
-              <p className="mt-1 text-faint">{unit}</p>
+              <p className="mt-1 text-faint">{loc(unit)}</p>
             </div>
           )}
         </div>

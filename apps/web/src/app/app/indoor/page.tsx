@@ -12,7 +12,7 @@ import type { MessageKey } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { IndoorResult } from "@/lib/types";
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => formatHour(`2026-01-01T${String(hour).padStart(2, "0")}:00`));
+const hoursFor = (language: string) => Array.from({ length: 24 }, (_, hour) => formatHour(`2026-01-01T${String(hour).padStart(2, "0")}:00`, language));
 const MYTHS: [MessageKey, MessageKey][] = [["myth1", "myth1b"], ["myth2", "myth2b"], ["myth3", "myth3b"]];
 
 function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (value: boolean) => void }) {
@@ -27,7 +27,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 }
 
 export default function IndoorLab() {
-  const { t, household, language } = useStore();
+  const { t, loc, household, language } = useStore();
   const [minutes, setMinutes] = useState(30);
   const [sealed, setSealed] = useState(false);
   const [purifier, setPurifier] = useState(false);
@@ -72,7 +72,7 @@ export default function IndoorLab() {
           <div className="relative grid h-full grid-cols-2 items-end gap-4 p-5 sm:p-7">
             <div>
               <p className="text-sm font-medium text-soft">{t("indoorAvg")}</p>
-              <p className="mt-1 flex items-baseline gap-1.5"><CountUp value={result.indoor_24h.central} className="font-display text-6xl font-semibold leading-none sm:text-7xl" /><span className="text-sm text-soft">µg/m³</span></p>
+              <p className="mt-1 flex items-baseline gap-1.5"><CountUp value={result.indoor_24h.central} className="font-display text-6xl font-semibold leading-none sm:text-7xl" /><span className="text-sm text-soft">{loc("µg/m³")}</span></p>
               <p className="mt-2 text-xs text-faint">{t("range")}: {Math.round(result.indoor_24h.low)} – {Math.round(result.indoor_24h.high)}</p>
             </div>
             <div className="text-right">
@@ -86,7 +86,7 @@ export default function IndoorLab() {
 
       <Reveal className="card mt-4 p-5">
         <h2 className="mb-3 font-display text-xl font-semibold">{t("indoorChart")}</h2>
-        <LineChart title={t("indoorChart")} labels={HOURS} tickEvery={3} series={[
+        <LineChart title={t("indoorChart")} labels={hoursFor(language)} tickEvery={3} series={[
           { name: t("outdoorLine"), values: result.hourly_outdoor, color: "var(--series-1)" },
           { name: t("yourUsual"), values: result.hourly_baseline, color: "var(--series-3)" },
           { name: t("thisSetup"), values: result.hourly_indoor, color: "var(--series-2)", area: false },
@@ -103,8 +103,8 @@ export default function IndoorLab() {
                 {check.adequate ? t("adequate") : t("notAdequate")}
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="text-faint">{t("effective")}</dt><dd className="font-semibold tabular-nums">{check.effective_cadr_m3h} m³/h</dd></div>
-                <div><dt className="text-faint">{t("target")}</dt><dd className="font-semibold tabular-nums">{check.target_cadr_m3h} m³/h</dd></div>
+                <div><dt className="text-faint">{t("effective")}</dt><dd className="font-semibold tabular-nums">{loc(`${check.effective_cadr_m3h} m³/h`)}</dd></div>
+                <div><dt className="text-faint">{t("target")}</dt><dd className="font-semibold tabular-nums">{loc(`${check.target_cadr_m3h} m³/h`)}</dd></div>
                 <div><dt className="text-faint">{t("filterHealth")}</dt><dd className="font-semibold tabular-nums">{check.filter_health_percent}%</dd></div>
                 <div><dt className="text-faint">{t("cleanChanges")}</dt><dd className="font-semibold tabular-nums">{check.clean_air_changes}</dd></div>
               </dl>

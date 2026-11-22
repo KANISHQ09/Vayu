@@ -5,12 +5,23 @@ import pytest
 from app.modules import safety
 
 
-@pytest.mark.parametrize("text", ["my father has chest pain", "baby cannot breathe", "सीने में दर्द हो रहा है", "bachhe ko saans nahi aa rahi", "her lips turned blue"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "my father has chest pain",
+        "baby cannot breathe",
+        "सीने में दर्द हो रहा है",
+        "bachhe ko saans nahi aa rahi",
+        "her lips turned blue",
+    ],
+)
 def test_emergency_is_escalated(text):
     assert safety.classify_input(text) == "emergency"
 
 
-@pytest.mark.parametrize("text", ["I am confused about masks", "when should I open windows", "which purifier for a bedroom"])
+@pytest.mark.parametrize(
+    "text", ["I am confused about masks", "when should I open windows", "which purifier for a bedroom"]
+)
 def test_ordinary_questions_are_not_escalated(text):
     assert safety.classify_input(text) == "safe"
 

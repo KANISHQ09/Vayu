@@ -8,6 +8,8 @@
         "build": "next build",
         "start": "next start -p 3000",
         "lint": "eslint .",
+        "format": "prettier --write src e2e",
+        "format:check": "prettier --check src e2e",
         "typecheck": "tsc --noEmit",
         "test": "vitest run",
         "test:e2e": "playwright test"
@@ -30,6 +32,7 @@
         "eslint": "9.39.5",
         "eslint-config-next": "15.5.29",
         "postcss": "8.5.33",
+        "prettier": "3.6.2",
         "tailwindcss": "3.4.17",
         "typescript": "5.7.2",
         "vitest": "5.1.1"

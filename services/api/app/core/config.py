@@ -1,13 +1,16 @@
 """12-factor configuration and read-only catalogue loading."""
+
 from __future__ import annotations
 
 import json
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from dotenv import load_dotenv
+
+from app.core.types import JsonDict
 
 API_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = API_ROOT / "data"
@@ -46,33 +49,33 @@ def load(relative_path: str) -> Any:
         return json.load(handle)
 
 
-def cities() -> list[dict]:
-    return load("cities.json")
+def cities() -> list[JsonDict]:
+    return cast("list[JsonDict]", load("cities.json"))
 
 
-def city(city_id: str) -> dict | None:
+def city(city_id: str) -> JsonDict | None:
     return next((item for item in cities() if item["id"] == city_id), None)
 
 
-def actions() -> dict[str, dict]:
+def actions() -> dict[str, JsonDict]:
     return {item["id"]: item for item in load("actions/actions.json")}
 
 
-def rules() -> list[dict]:
-    return load("rules/rules.json")
+def rules() -> list[JsonDict]:
+    return cast("list[JsonDict]", load("rules/rules.json"))
 
 
-def alternatives() -> list[dict]:
-    return load("alternatives/alternatives.json")
+def alternatives() -> list[JsonDict]:
+    return cast("list[JsonDict]", load("alternatives/alternatives.json"))
 
 
-def factors() -> dict:
-    return load("emission-factors/factors.json")
+def factors() -> JsonDict:
+    return cast("JsonDict", load("emission-factors/factors.json"))
 
 
-def community() -> dict:
-    return load("community/advisories.json")
+def community() -> JsonDict:
+    return cast("JsonDict", load("community/advisories.json"))
 
 
-def knowledge_base() -> list[dict]:
-    return load("kb/kb.json")
+def knowledge_base() -> list[JsonDict]:
+    return cast("list[JsonDict]", load("kb/kb.json"))

@@ -1,4 +1,5 @@
 """Vayu API: modular monolith entry point."""
+
 from __future__ import annotations
 
 import logging
@@ -6,6 +7,7 @@ import logging
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core import config
 from app.core.http import StripApiPrefix, error_response
@@ -21,16 +23,20 @@ app = FastAPI(
     openapi_url=None if config.IS_PRODUCTION else "/openapi.json",
 )
 app.add_middleware(StripApiPrefix)
-app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+app.add_middleware(
+    CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"]
+)
 app.include_router(router)
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_error(_: Request, error: RequestValidationError):
-    details = [{"field": ".".join(str(part) for part in item["loc"]), "message": item["msg"]} for item in error.errors()]
+async def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
+    details = [
+        {"field": ".".join(str(part) for part in item["loc"]), "message": item["msg"]} for item in error.errors()
+    ]
     return error_response(422, "invalid_input", "Some fields need attention.", details)
 
 
 @app.exception_handler(HTTPException)
-async def http_error(_: Request, error: HTTPException):
+async def http_error(_: Request, error: HTTPException) -> JSONResponse:
     return error_response(error.status_code, "request_failed", str(error.detail))

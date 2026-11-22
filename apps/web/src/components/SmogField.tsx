@@ -2,8 +2,23 @@
 
 import { useEffect, useRef } from "react";
 
-interface Puff { x: number; y: number; r: number; vx: number; vy: number; alpha: number; phase: number }
-interface Mote { x: number; y: number; r: number; vx: number; vy: number; phase: number }
+interface Puff {
+  x: number;
+  y: number;
+  r: number;
+  vx: number;
+  vy: number;
+  alpha: number;
+  phase: number;
+}
+interface Mote {
+  x: number;
+  y: number;
+  r: number;
+  vx: number;
+  vy: number;
+  phase: number;
+}
 
 /** Living smog. `density` (0-1) eases smoothly, so a better choice visibly clears the air. */
 export function SmogField({ density, className = "" }: { density: number; className?: string }) {
@@ -17,13 +32,19 @@ export function SmogField({ density, className = "" }: { density: number; classN
     if (!canvas || !context) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let width = 0, height = 0, frame = 0, visible = true;
+    let width = 0,
+      height = 0,
+      frame = 0,
+      visible = true;
     let current = target.current;
     let puffs: Puff[] = [];
     let motes: Mote[] = [];
-    const readHaze = () => getComputedStyle(document.documentElement).getPropertyValue("--haze").trim().split(/\s+/).join(",");
+    const readHaze = () =>
+      getComputedStyle(document.documentElement).getPropertyValue("--haze").trim().split(/\s+/).join(",");
     let haze = readHaze();
-    const updateHaze = () => { haze = readHaze(); };
+    const updateHaze = () => {
+      haze = readHaze();
+    };
     const themeObserver = new MutationObserver(updateHaze);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -32,21 +53,29 @@ export function SmogField({ density, className = "" }: { density: number; classN
     const seed = () => {
       const scale = Math.max(0.55, Math.min(1, width / 1200));
       puffs = Array.from({ length: Math.round(26 * scale) }, () => ({
-        x: Math.random() * width, y: height * (0.15 + Math.random() * 0.95),
+        x: Math.random() * width,
+        y: height * (0.15 + Math.random() * 0.95),
         r: (150 + Math.random() * 240) * (0.6 + scale * 0.5),
-        vx: (0.06 + Math.random() * 0.16) * (Math.random() > 0.3 ? 1 : -1), vy: (Math.random() - 0.5) * 0.03,
-        alpha: 0.05 + Math.random() * 0.09, phase: Math.random() * Math.PI * 2,
+        vx: (0.06 + Math.random() * 0.16) * (Math.random() > 0.3 ? 1 : -1),
+        vy: (Math.random() - 0.5) * 0.03,
+        alpha: 0.05 + Math.random() * 0.09,
+        phase: Math.random() * Math.PI * 2,
       }));
       motes = Array.from({ length: Math.round(150 * scale) }, () => ({
-        x: Math.random() * width, y: Math.random() * height, r: 0.5 + Math.random() * 1.5,
-        vx: 0.05 + Math.random() * 0.25, vy: -0.05 - Math.random() * 0.12, phase: Math.random() * Math.PI * 2,
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: 0.5 + Math.random() * 1.5,
+        vx: 0.05 + Math.random() * 0.25,
+        vy: -0.05 - Math.random() * 0.12,
+        phase: Math.random() * Math.PI * 2,
       }));
     };
 
     const resize = () => {
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       const box = canvas.getBoundingClientRect();
-      width = box.width; height = box.height;
+      width = box.width;
+      height = box.height;
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -114,5 +143,11 @@ export function SmogField({ density, className = "" }: { density: number; classN
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 h-full w-full ${className}`}
+    />
+  );
 }

@@ -30,7 +30,9 @@ def test_shared_budget_follows_redis(redis_on, result, allowed):
     assert seen["auth"] == "Bearer token" and seen["command"][0] == "EVAL"
 
 
-@pytest.mark.parametrize("response", [httpx.Response(500), httpx.Response(200, text="not json"), httpx.Response(200, json={"error": "ERR"})])
+@pytest.mark.parametrize(
+    "response", [httpx.Response(500), httpx.Response(200, text="not json"), httpx.Response(200, json={"error": "ERR"})]
+)
 def test_redis_failure_blocks_ai(redis_on, response):
     assert asyncio.run(limits.reserve_llm_chat(httpx.MockTransport(lambda _: response))) is False
 

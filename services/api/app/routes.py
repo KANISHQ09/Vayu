@@ -1,8 +1,10 @@
 """Public API routes."""
+
 from __future__ import annotations
 
 import json
 import logging
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -17,6 +19,7 @@ from app.core.schemas import (
     IndoorRequest,
     PlanRequest,
 )
+from app.core.types import JsonDict
 from app.modules import airdata, alternatives, assistant, community, plan
 from app.modules.impact import ImpactEngine, purifier_check
 
@@ -25,45 +28,49 @@ compute = [Depends(limit_compute)]
 
 
 @router.get("/health")
-async def health():
+async def health() -> JsonDict:
     if config.IS_PRODUCTION:
         # Booleans only, so a deployment can be diagnosed without exposing any secret.
         has_store = bool(config.REDIS_REST_URL and config.REDIS_REST_TOKEN)
         return {"status": "ok", "ai_setup": {"gemini_key": config.llm_enabled(), "spend_cap_store": has_store}}
-    return {"status": "ok", "llm_enabled": config.llm_enabled(), "model": config.LLM_MODEL if config.llm_enabled() else None}
+    return {
+        "status": "ok",
+        "llm_enabled": config.llm_enabled(),
+        "model": config.LLM_MODEL if config.llm_enabled() else None,
+    }
 
 
 @router.get("/v1/cities")
-async def list_cities():
-    return [{"id": c["id"], "name": c["name"]} for c in config.cities()]
+async def list_cities() -> list[JsonDict]:
+    return [{"id": c["id"], "name": c["name"], "lat": c["lat"], "lon": c["lon"]} for c in config.cities()]
 
 
 @router.get("/v1/air/now")
-async def air_now(city: str = Query("delhi")):
+async def air_now(city: str = Query("delhi")) -> JsonDict:
     require_city(city)
     return await airdata.now_payload(city)
 
 
 @router.get("/v1/air/forecast")
-async def air_forecast(city: str = Query("delhi"), hours: int = Query(72, ge=1, le=72)):
+async def air_forecast(city: str = Query("delhi"), hours: int = Query(72, ge=1, le=72)) -> JsonDict:
     require_city(city)
     return await airdata.forecast_payload(city, hours)
 
 
 @router.post("/v1/plan/today", dependencies=compute)
-async def plan_today(body: PlanRequest):
+async def plan_today(body: PlanRequest) -> JsonDict:
     require_city(body.household.city)
     return await plan.build_plan(body.household, body.language)
 
 
 @router.post("/v1/impact/combined", dependencies=compute)
-async def impact_combined(body: CombinedRequest):
+async def impact_combined(body: CombinedRequest) -> JsonDict:
     require_city(body.household.city)
     return await plan.combined_impact(body.household, body.action_ids, body.language)
 
 
 @router.post("/v1/indoor/advice", dependencies=compute)
-async def indoor_advice(body: IndoorRequest):
+async def indoor_advice(body: IndoorRequest) -> JsonDict:
     require_city(body.household.city)
     series = await airdata.get_series(body.household.city)
     engine = ImpactEngine(body.household, airdata.today_pm25(series), body.language)
@@ -75,21 +82,21 @@ async def indoor_advice(body: IndoorRequest):
 
 
 @router.post("/v1/alternatives", dependencies=compute)
-async def list_alternatives(body: AlternativesRequest):
+async def list_alternatives(body: AlternativesRequest) -> JsonDict:
     return alternatives.rank(body.household, body.language, body.category)
 
 
 @router.post("/v1/community/advisory", dependencies=compute)
-async def community_advisory(body: CommunityRequest):
+async def community_advisory(body: CommunityRequest) -> JsonDict:
     require_city(body.city)
     return await community.build_advisory(body)
 
 
 @router.post("/v1/assistant/chat", dependencies=[Depends(limit_chat)])
-async def assistant_chat(body: ChatRequest):
+async def assistant_chat(body: ChatRequest) -> StreamingResponse:
     require_city(body.household.city)
 
-    async def stream():
+    async def stream() -> AsyncIterator[str]:
         try:
             async for item in assistant.chat_events(body):
                 yield f"event: {item['event']}\ndata: {json.dumps(item['data'], ensure_ascii=False)}\n\n"
@@ -97,4 +104,6 @@ async def assistant_chat(body: ChatRequest):
             logging.getLogger("vayu.assistant").exception("Chat stream failed")
             yield 'event: error\ndata: {"code":"assistant_unavailable"}\n\n'
 
-    return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    return StreamingResponse(
+        stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    )

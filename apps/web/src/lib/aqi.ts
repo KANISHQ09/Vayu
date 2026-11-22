@@ -37,7 +37,9 @@ export const formatHour = (iso: string, locale = "en") => {
 };
 
 export const formatDay = (iso: string, locale: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { weekday: "short" });
+  new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", {
+    weekday: "short",
+  });
 
 export const formatNumber = (value: number, locale: string, digits = 0) =>
   value.toLocaleString(locale === "hi" ? "hi-IN" : "en-IN", { maximumFractionDigits: digits });

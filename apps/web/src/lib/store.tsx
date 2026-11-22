@@ -40,7 +40,15 @@ interface Persisted {
   journal: Record<string, JournalDay>;
 }
 
-const initial: Persisted = { household: null, language: "en", scale: "cpcb", theme: "system", hideCigarettes: false, done: {}, journal: {} };
+const initial: Persisted = {
+  household: null,
+  language: "en",
+  scale: "cpcb",
+  theme: "system",
+  hideCigarettes: false,
+  done: {},
+  journal: {},
+};
 
 interface Store extends Persisted {
   ready: boolean;
@@ -89,7 +97,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Next.js can restore its metadata title after hydration, so keep it in the active language.
     const title = state.language === "hi" ? "वायु" : "Vayu";
-    const apply = () => { if (document.title !== title) document.title = title; };
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
     apply();
     const observer = new MutationObserver(apply);
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
@@ -106,7 +116,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState(initial);
   }, []);
   const loc = useCallback((text: string) => (state.language === "hi" ? toHindi(text) : text), [state.language]);
-  const t = useCallback((key: MessageKey) => loc(dictionary[state.language][key] ?? dictionary.en[key]), [state.language, loc]);
+  const t = useCallback(
+    (key: MessageKey) => loc(dictionary[state.language][key] ?? dictionary.en[key]),
+    [state.language, loc],
+  );
 
   const value = useMemo(() => ({ ...state, ready, update, reset, t, loc }), [state, ready, update, reset, t, loc]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

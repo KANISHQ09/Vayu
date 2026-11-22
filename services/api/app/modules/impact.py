@@ -5,214 +5,46 @@ C' = lambda*P*C_out - (lambda + k_dep + CADR/V)*C + S/V, solved exactly per hour
 Uncertainty is propagated by Monte Carlo with common random numbers, so baseline
 and action scenarios are compared under identical assumptions.
 """
+
 from __future__ import annotations
 
 import copy
 import hashlib
-from dataclasses import dataclass, field
 
 import numpy as np
 
 from app.core import config
 from app.core.schemas import Household
+from app.core.types import JsonDict
+from app.modules.scenario import (
+    WINDOW_OPEN_ACH,
+    WORKPLACE_FACTOR,
+    Scenario,
+    _hours,
+    apply_effect,
+    baseline,
+    filter_derate,
+    focus_member,
+)
 
 N_DRAWS = 200
 CEILING_M = 2.8
 CIGARETTE_UG_M3 = 22.0
-WINDOW_OPEN_ACH = 6.0
-WORKPLACE_FACTOR = 0.55
-WORKDAYS_PER_MONTH = 22
-BASE_ACH = {"apartment": 0.8, "independent": 1.2, "informal": 2.5}
-# Share of cooking emissions that reaches the main living room, not the kitchen peak.
-COOKING_UG_H = {"lpg": 4_000, "png": 3_600, "induction": 1_500, "biomass": 60_000}
-HEATING_UG_H = {"none": 0, "electric": 0, "gas": 3_000, "coal_wood": 60_000}
 BREATHING_M3_H = {"infant": 0.2, "child": 0.4, "teen": 0.55, "adult": 0.6, "elder": 0.55}
 ACTIVITY_MULT = {"home": 1.0, "work": 1.2, "commute": 1.5, "outdoor": 2.5}
-NIGHT_HOURS = [22, 23, 0, 1, 2, 3, 4, 5, 6]
-DEFAULT_PURIFIER_HOURS = [19, 20, 21]
-TIER_NAMES = {0: "T0", 1: "T1", 2: "T2", 3: "T3"}
 
 ASSUMPTIONS = {
-    "en": ["Single-room model", "Typical home air leakage for your dwelling type", "Outdoor forecast may vary by about 12%"],
+    "en": [
+        "Single-room model",
+        "Typical home air leakage for your dwelling type",
+        "Outdoor forecast may vary by about 12%",
+    ],
     "hi": ["एक कमरे का मॉडल", "आपके घर के प्रकार के अनुसार सामान्य हवा का रिसाव", "बाहरी पूर्वानुमान में लगभग 12% का अंतर संभव"],
 }
 CIGARETTE_CAVEAT = {
     "en": "A rough comparison from Berkeley Earth (22 µg/m³ for 24 hours ≈ 1 cigarette). It is not a medical measure.",
     "hi": "Berkeley Earth की मोटी तुलना (24 घंटे 22 µg/m³ ≈ 1 सिगरेट)। यह चिकित्सीय माप नहीं है।",
 }
-
-
-def member_tier(member) -> int:
-    if member.age_band == "infant" or set(member.conditions) & {"asthma", "copd", "cardiac"}:
-        return 3
-    if member.age_band == "child":
-        return 2
-    if member.age_band == "elder" or member.pregnant:
-        return 1
-    return 0
-
-
-def household_tier(household: Household) -> int:
-    return max(member_tier(member) for member in household.members)
-
-
-def focus_member(household: Household):
-    return max(household.members, key=member_tier)
-
-
-def clean_hour(c_out: np.ndarray, start: int = 10, end: int = 17) -> int:
-    return start + int(np.argmin(c_out[start:end]))
-
-
-@dataclass
-class Scenario:
-    ach_base: float
-    vent: np.ndarray
-    cadr: np.ndarray
-    sources: dict[str, np.ndarray]
-    micro: list[str]
-    commute_factor: float
-    k_add: float = 0.0
-    mask: tuple[float, float] | None = None
-    emissions_mode: str | None = None
-    avoid_trip: bool = False
-    meta: dict = field(default_factory=dict)
-
-
-def _hours(values: list[int], amount: float) -> np.ndarray:
-    array = np.zeros(24)
-    array[values] = amount
-    return array
-
-
-def filter_derate(age_months: int) -> float:
-    return max(0.4, 1 - 0.06 * age_months)
-
-
-def goes_to_work(household: Household) -> bool:
-    return household.commute_mode != "none" and focus_member(household).age_band in {"teen", "adult"}
-
-
-def baseline(household: Household) -> Scenario:
-    micro = ["home"] * 24
-    focus = focus_member(household)
-    if goes_to_work(household):
-        micro[8], micro[18] = "commute", "commute"
-        for hour in range(9, 18):
-            micro[hour] = "work"
-    elif focus.age_band == "child":
-        micro[8], micro[14] = "commute", "commute"
-        for hour in range(9, 14):
-            micro[hour] = "work"
-    if household.outdoor_routine and focus.age_band != "infant":
-        micro[7] = "outdoor"
-
-    cadr = np.zeros(24)
-    if household.has_purifier:
-        cadr = _hours(DEFAULT_PURIFIER_HOURS, household.purifier_cadr * filter_derate(household.filter_age_months))
-
-    sources = {
-        "cooking": _hours([8, 13, 19], COOKING_UG_H[household.cooking_fuel]),
-        "heating": _hours([18, 19, 20, 21], HEATING_UG_H[household.heating]),
-        "incense": _hours([6], 20_000 if household.uses_incense else 0),
-        "coil": _hours([21, 22, 23], 20_000 if household.uses_coil else 0),
-    }
-    factor = config.factors()["transport"][household.commute_mode]["exposure_factor"]
-    # Default habit: windows opened for 30 minutes after breakfast, near the morning peak.
-    return Scenario(BASE_ACH[household.home_type], _hours([9], WINDOW_OPEN_ACH * 0.5), cadr, sources, micro, factor)
-
-
-def _effect_ach(result: Scenario, value, _: Household, __: np.ndarray) -> None:
-    result.ach_base *= value
-
-
-def _effect_deposition(result: Scenario, value, _: Household, __: np.ndarray) -> None:
-    result.k_add += value
-
-
-def _effect_sources(result: Scenario, value: dict, _: Household, __: np.ndarray) -> None:
-    for name, multiplier in value.items():
-        result.sources[name] = result.sources[name] * multiplier
-
-
-def _effect_ventilation(result: Scenario, _: bool, __: Household, c_out: np.ndarray) -> None:
-    hour = clean_hour(c_out)
-    minutes = 20 if c_out[hour] < 150 else 10
-    result.vent = _hours([hour], WINDOW_OPEN_ACH * minutes / 60)
-
-
-def _effect_purifier_night(result: Scenario, _: bool, household: Household, __: np.ndarray) -> None:
-    if household.has_purifier:
-        result.cadr[NIGHT_HOURS] = household.purifier_cadr * filter_derate(household.filter_age_months)
-
-
-def _effect_fresh_filter(result: Scenario, _: bool, household: Household, __: np.ndarray) -> None:
-    if household.has_purifier:
-        result.cadr = result.cadr / filter_derate(household.filter_age_months)
-
-
-def _effect_add_cadr(result: Scenario, value: dict, _: Household, __: np.ndarray) -> None:
-    result.cadr[NIGHT_HOURS] = result.cadr[NIGHT_HOURS] + value["value"]
-
-
-def _without_outdoor(micro: list[str]) -> list[str]:
-    return ["home" if place == "outdoor" else place for place in micro]
-
-
-def _effect_remove_outdoor(result: Scenario, _: bool, __: Household, ___: np.ndarray) -> None:
-    result.micro = _without_outdoor(result.micro)
-
-
-def _effect_shift_outdoor(result: Scenario, _: bool, __: Household, c_out: np.ndarray) -> None:
-    free = [hour for hour in range(10, 17) if result.micro[hour] == "home"]
-    if "outdoor" in result.micro and free:
-        target = min(free, key=lambda hour: c_out[hour])
-        result.micro = _without_outdoor(result.micro)
-        result.micro[target] = "outdoor"
-
-
-def _effect_commute_mult(result: Scenario, value, _: Household, __: np.ndarray) -> None:
-    result.commute_factor *= value
-
-
-def _effect_commute_to(result: Scenario, value: str, _: Household, __: np.ndarray) -> None:
-    result.commute_factor = config.factors()["transport"][value]["exposure_factor"]
-    result.emissions_mode = value
-
-
-def _effect_no_commute(result: Scenario, _: bool, __: Household, ___: np.ndarray) -> None:
-    result.micro = ["home" if place in {"commute", "work"} else place for place in result.micro]
-    result.avoid_trip = True
-
-
-def _effect_mask(result: Scenario, value: list[float], _: Household, __: np.ndarray) -> None:
-    result.mask = (value[0], value[1])
-
-
-# Applied in this order, so one action's effect is always deterministic.
-EFFECT_HANDLERS = (
-    ("ach_mult", _effect_ach),
-    ("k_add", _effect_deposition),
-    ("source_mult", _effect_sources),
-    ("shift_ventilation", _effect_ventilation),
-    ("purifier_night", _effect_purifier_night),
-    ("fresh_filter", _effect_fresh_filter),
-    ("add_cadr", _effect_add_cadr),
-    ("remove_outdoor", _effect_remove_outdoor),
-    ("shift_outdoor", _effect_shift_outdoor),
-    ("commute_mult", _effect_commute_mult),
-    ("commute_to", _effect_commute_to),
-    ("no_commute", _effect_no_commute),
-    ("mask", _effect_mask),
-)
-
-
-def apply_effect(scenario: Scenario, effect: dict, household: Household, c_out: np.ndarray) -> Scenario:
-    result = copy.deepcopy(scenario)
-    for key, handler in EFFECT_HANDLERS:
-        if key in effect and effect[key] is not False:
-            handler(result, effect[key], household, c_out)
-    return result
 
 
 def _seed(household: Household, c_out: np.ndarray) -> int:
@@ -232,14 +64,22 @@ class Draws:
         self.mask = rng.uniform(0, 1, N_DRAWS)
 
 
-def indoor_series(c_out, ach, cadr, source, volume, penetration, k_dep) -> np.ndarray:
+def indoor_series(
+    c_out: np.ndarray,
+    ach: np.ndarray,
+    cadr: np.ndarray,
+    source: np.ndarray,
+    volume: float,
+    penetration: np.ndarray,
+    k_dep: np.ndarray,
+) -> np.ndarray:
     """Hour-averaged indoor PM2.5 for each draw, after a two-day spin-up. Arrays are draws x 24."""
     loss = ach + k_dep[:, None] + cadr / volume
     steady = (ach * penetration[:, None] * c_out + source / volume) / loss
     decay = np.exp(-loss)
     average_factor = (1 - decay) / loss
     current = steady[:, 0].copy()
-    result = np.zeros_like(c_out)
+    result: np.ndarray = np.zeros_like(c_out)
     for _ in range(3):
         for hour in range(24):
             result[:, hour] = steady[:, hour] + (current - steady[:, hour]) * average_factor[:, hour]
@@ -247,7 +87,7 @@ def indoor_series(c_out, ach, cadr, source, volume, penetration, k_dep) -> np.nd
     return result
 
 
-def simulate(scenario: Scenario, household: Household, c_out: np.ndarray, draws: Draws) -> dict:
+def simulate(scenario: Scenario, household: Household, c_out: np.ndarray, draws: Draws) -> JsonDict:
     volume = household.room_m2 * CEILING_M
     outdoor = c_out[None, :] * draws.outdoor[:, None]
     ach = (scenario.ach_base + scenario.vent)[None, :] * draws.ach[:, None]
@@ -278,15 +118,19 @@ def simulate(scenario: Scenario, household: Household, c_out: np.ndarray, draws:
     }
 
 
-def _range(values: np.ndarray, digits: int, unit: str | None = None) -> dict:
+def _range(values: np.ndarray, digits: int, unit: str | None = None) -> JsonDict:
     low, central, high = np.percentile(values, [10, 50, 90])
-    payload: dict[str, float | str] = {"low": round(float(low), digits), "central": round(float(central), digits), "high": round(float(high), digits)}
+    payload: dict[str, float | str] = {
+        "low": round(float(low), digits),
+        "central": round(float(central), digits),
+        "high": round(float(high), digits),
+    }
     if unit:
         payload["unit"] = unit
     return payload
 
 
-def emissions_avoided(scenario: Scenario, household: Household) -> dict | None:
+def emissions_avoided(scenario: Scenario, household: Household) -> JsonDict | None:
     table = config.factors()["transport"]
     start = table[household.commute_mode]
     daily_km = household.commute_km * 2
@@ -303,7 +147,7 @@ def emissions_avoided(scenario: Scenario, household: Household) -> dict | None:
     }
 
 
-def compare(base: dict, action: dict, scenario: Scenario, household: Household, language: str) -> dict:
+def compare(base: JsonDict, action: JsonDict, scenario: Scenario, household: Household, language: str) -> JsonDict:
     delta_total = base["total"] - action["total"]
     delta_24h = delta_total / 24
     percent = 100 * delta_total / base["total"]
@@ -340,12 +184,12 @@ class ImpactEngine:
                 scenario = apply_effect(scenario, catalogue[action_id]["effect"], self.household, self.c_out)
         return scenario
 
-    def impact(self, action_ids: list[str]) -> dict:
+    def impact(self, action_ids: list[str]) -> JsonDict:
         scenario = self.scenario_for(action_ids)
         result = simulate(scenario, self.household, self.c_out, self.draws)
         return compare(self.base, result, scenario, self.household, self.language)
 
-    def summary(self, action_ids: list[str]) -> dict:
+    def summary(self, action_ids: list[str]) -> JsonDict:
         scenario = self.scenario_for(action_ids)
         result = simulate(scenario, self.household, self.c_out, self.draws)
         before = self.base["total"] / 24
@@ -361,14 +205,18 @@ class ImpactEngine:
             "hourly_outdoor": np.round(self.c_out, 0).tolist(),
         }
 
-    def indoor_scenario(self, windows_open_minutes: int, sealed: bool, purifier_on: bool, cooking_vented: bool) -> dict:
+    def indoor_scenario(
+        self, windows_open_minutes: int, sealed: bool, purifier_on: bool, cooking_vented: bool
+    ) -> JsonDict:
         scenario = copy.deepcopy(self.base_scenario)
         scenario.vent = _hours([9], WINDOW_OPEN_ACH * windows_open_minutes / 60)
         if sealed:
             scenario.ach_base *= 0.7
         if purifier_on:
             cadr = self.household.purifier_cadr if self.household.has_purifier else 170
-            scenario.cadr = np.full(24, cadr * (filter_derate(self.household.filter_age_months) if self.household.has_purifier else 1))
+            scenario.cadr = np.full(
+                24, cadr * (filter_derate(self.household.filter_age_months) if self.household.has_purifier else 1)
+            )
         if cooking_vented:
             scenario.sources["cooking"] = scenario.sources["cooking"] * 0.55
         result = simulate(scenario, self.household, self.c_out, self.draws)
@@ -386,15 +234,19 @@ class ImpactEngine:
         }
 
 
-def purifier_check(household: Household) -> dict:
+def purifier_check(household: Household) -> JsonDict:
     volume = household.room_m2 * CEILING_M
     target_cadr = round(volume * 5)  # About five clean air changes per hour.
-    effective = round(household.purifier_cadr * filter_derate(household.filter_age_months)) if household.has_purifier else 0
+    effective = (
+        round(household.purifier_cadr * filter_derate(household.filter_age_months)) if household.has_purifier else 0
+    )
     return {
         "room_volume_m3": round(volume),
         "target_cadr_m3h": target_cadr,
         "effective_cadr_m3h": effective,
         "adequate": effective >= target_cadr,
         "clean_air_changes": round(effective / volume, 1),
-        "filter_health_percent": round(filter_derate(household.filter_age_months) * 100) if household.has_purifier else None,
+        "filter_health_percent": round(filter_derate(household.filter_age_months) * 100)
+        if household.has_purifier
+        else None,
     }

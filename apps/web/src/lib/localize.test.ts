@@ -26,9 +26,12 @@ describe("localizeAnswer", () => {
     expect(localizeAnswer("बाहर जाते समय N95 मास्क पहनें और घर के अंदर रहें।")).toContain("एन95");
   });
 
-  it.each(["N95 kapde ke mask se behtar hai", "Wear a fitted N95 outdoors."])("leaves Roman reply unchanged: %s", (reply) => {
-    expect(localizeAnswer(reply)).toBe(reply);
-  });
+  it.each(["N95 kapde ke mask se behtar hai", "Wear a fitted N95 outdoors."])(
+    "leaves Roman reply unchanged: %s",
+    (reply) => {
+      expect(localizeAnswer(reply)).toBe(reply);
+    },
+  );
 });
 
 describe("dictionary", () => {

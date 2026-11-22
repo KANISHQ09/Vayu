@@ -2,5 +2,13 @@
   { "id": "delhi", "name": { "en": "Delhi-NCR", "hi": "दिल्ली-एनसीआर" }, "lat": 28.6139, "lon": 77.209, "demo_base": 245, "metro": true },
   { "id": "lucknow", "name": { "en": "Lucknow", "hi": "लखनऊ" }, "lat": 26.8467, "lon": 80.9462, "demo_base": 185, "metro": true },
   { "id": "bhopal", "name": { "en": "Bhopal", "hi": "भोपाल" }, "lat": 23.2599, "lon": 77.4126, "demo_base": 110, "metro": true },
-  { "id": "patna", "name": { "en": "Patna", "hi": "पटना" }, "lat": 25.5941, "lon": 85.1376, "demo_base": 205, "metro": true }
+  { "id": "patna", "name": { "en": "Patna", "hi": "पटना" }, "lat": 25.5941, "lon": 85.1376, "demo_base": 205, "metro": true },
+  { "id": "kanpur", "name": { "en": "Kanpur", "hi": "कानपुर" }, "lat": 26.4499, "lon": 80.3319, "demo_base": 195, "metro": true },
+  { "id": "agra", "name": { "en": "Agra", "hi": "आगरा" }, "lat": 27.1767, "lon": 78.0081, "demo_base": 175, "metro": true },
+  { "id": "varanasi", "name": { "en": "Varanasi", "hi": "वाराणसी" }, "lat": 25.3176, "lon": 82.9739, "demo_base": 180, "metro": false },
+  { "id": "jaipur", "name": { "en": "Jaipur", "hi": "जयपुर" }, "lat": 26.9124, "lon": 75.7873, "demo_base": 140, "metro": true },
+  { "id": "chandigarh", "name": { "en": "Chandigarh", "hi": "चंडीगढ़" }, "lat": 30.7333, "lon": 76.7794, "demo_base": 130, "metro": false },
+  { "id": "ludhiana", "name": { "en": "Ludhiana", "hi": "लुधियाना" }, "lat": 30.901, "lon": 75.8573, "demo_base": 165, "metro": false },
+  { "id": "kolkata", "name": { "en": "Kolkata", "hi": "कोलकाता" }, "lat": 22.5726, "lon": 88.3639, "demo_base": 135, "metro": true },
+  { "id": "ahmedabad", "name": { "en": "Ahmedabad", "hi": "अहमदाबाद" }, "lat": 23.0225, "lon": 72.5714, "demo_base": 120, "metro": true }
 ]

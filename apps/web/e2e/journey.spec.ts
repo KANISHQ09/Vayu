@@ -3,15 +3,48 @@ import { expect, test, type Page } from "@playwright/test";
 
 const HOUSEHOLD = {
   city: "delhi",
-  members: [{ age_band: "adult", conditions: [], pregnant: false }, { age_band: "child", conditions: ["asthma"], pregnant: false }],
-  home_type: "apartment", room_m2: 14, has_purifier: true, purifier_cadr: 250, filter_age_months: 7,
-  cooking_fuel: "lpg", heating: "electric", uses_incense: true, uses_coil: false,
-  commute_mode: "petrol_car", commute_km: 9, outdoor_routine: true, budget: "under5000",
+  members: [
+    { age_band: "adult", conditions: [], pregnant: false },
+    { age_band: "child", conditions: ["asthma"], pregnant: false },
+  ],
+  home_type: "apartment",
+  room_m2: 14,
+  has_purifier: true,
+  purifier_cadr: 250,
+  filter_age_months: 7,
+  cooking_fuel: "lpg",
+  heating: "electric",
+  uses_incense: true,
+  uses_coil: false,
+  commute_mode: "petrol_car",
+  commute_km: 9,
+  outdoor_routine: true,
+  budget: "under5000",
 };
-const ROUTES = ["/", "/onboarding", "/app", "/app/plan", "/app/indoor", "/app/alternatives", "/app/community", "/app/assistant", "/app/journal", "/app/settings"];
+const ROUTES = [
+  "/",
+  "/onboarding",
+  "/app",
+  "/app/plan",
+  "/app/indoor",
+  "/app/alternatives",
+  "/app/community",
+  "/app/assistant",
+  "/app/journal",
+  "/app/settings",
+];
 
 async function seed(page: Page, overrides: Record<string, unknown> = {}) {
-  const state = { household: HOUSEHOLD, language: "en", scale: "cpcb", theme: "light", hideCigarettes: false, done: {}, journal: {}, ...overrides };
+  const state = {
+    household: HOUSEHOLD,
+    language: "en",
+    scale: "cpcb",
+    theme: "light",
+    hideCigarettes: false,
+    done: {},
+    journal: {},
+    ...overrides,
+  };
   await page.addInitScript((value) => {
     if (!sessionStorage.getItem("vayu.seeded")) {
       localStorage.setItem("vayu.v1", JSON.stringify(value));
@@ -23,7 +56,12 @@ async function seed(page: Page, overrides: Record<string, unknown> = {}) {
 test("a new family can finish onboarding and reach a plan", async ({ page }) => {
   await page.goto("/onboarding");
   await expect(page.getByRole("heading", { level: 1, name: "Where do you live?" })).toBeVisible();
-  for (const heading of ["Who's at home?", "Tell us about your home", "What does a normal day look like?", "What can you spend right now?"]) {
+  for (const heading of [
+    "Who's at home?",
+    "Tell us about your home",
+    "What does a normal day look like?",
+    "What can you spend right now?",
+  ]) {
     await page.getByRole("button", { name: "Continue" }).click();
     const title = page.getByRole("heading", { level: 1, name: heading });
     await expect(title).toBeVisible();
@@ -129,7 +167,13 @@ for (const theme of ["light", "dark"] as const) {
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(1200);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-      const summary = results.violations.map((item) => `${item.id} (${item.impact}): ${item.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`);
+      const summary = results.violations.map(
+        (item) =>
+          `${item.id} (${item.impact}): ${item.nodes
+            .slice(0, 3)
+            .map((node) => node.target.join(" "))
+            .join(" | ")}`,
+      );
       expect(summary).toEqual([]);
     });
   }
@@ -141,7 +185,9 @@ test("pages do not scroll sideways on a phone", async ({ page }) => {
   for (const route of ROUTES) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(overflow, route).toBeLessThanOrEqual(0);
   }
 });

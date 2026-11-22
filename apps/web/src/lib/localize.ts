@@ -30,13 +30,16 @@ const TERMS: Record<string, string> = {
   "m³": "घन मी",
   km: "किमी",
   kg: "किग्रा",
-  "µg": "माइक्रोग्राम",
+  µg: "माइक्रोग्राम",
   "°C": "°से",
 };
 
 const escape = (term: string) => term.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 const PATTERN = new RegExp(
-  `(?<![A-Za-z_])(${Object.keys(TERMS).sort((a, b) => b.length - a.length).map(escape).join("|")})(?![A-Za-z_²³])`,
+  `(?<![A-Za-z_])(${Object.keys(TERMS)
+    .sort((a, b) => b.length - a.length)
+    .map(escape)
+    .join("|")})(?![A-Za-z_²³])`,
   "g",
 );
 

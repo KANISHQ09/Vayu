@@ -58,7 +58,9 @@
   color-scheme: dark;
 }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+}
 body {
   background: rgb(var(--canvas));
   color: rgb(var(--ink));
@@ -66,22 +68,64 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-:lang(hi) { line-height: 1.7; }
-h1, h2, h3 { text-wrap: balance; }
-:focus-visible { outline: 2px solid rgb(var(--clear)); outline-offset: 2px; border-radius: 6px; }
-main:focus, h1:focus { outline: none; }
-.skip-link { position: fixed; left: 12px; top: -64px; z-index: 100; border-radius: 10px; background: rgb(var(--ink)); color: rgb(var(--canvas)); padding: 10px 16px; font-weight: 600; transition: top .15s; }
-.skip-link:focus { top: 12px; }
+:lang(hi) {
+  line-height: 1.7;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+:focus-visible {
+  outline: 2px solid rgb(var(--clear));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+main:focus,
+h1:focus {
+  outline: none;
+}
+.skip-link {
+  position: fixed;
+  left: 12px;
+  top: -64px;
+  z-index: 100;
+  border-radius: 10px;
+  background: rgb(var(--ink));
+  color: rgb(var(--canvas));
+  padding: 10px 16px;
+  font-weight: 600;
+  transition: top 0.15s;
+}
+.skip-link:focus {
+  top: 12px;
+}
 
 @layer components {
-  .card { @apply rounded-xl2 border border-line bg-panel; }
-  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-ink text-canvas hover:opacity-90; }
-  .btn-ghost { @apply btn border border-line bg-transparent text-ink hover:bg-raised; }
-  .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-soft; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-faint; }
-  .choice { @apply flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 text-center text-sm font-medium text-soft transition hover:border-faint; }
-  .choice-on { @apply border-ink bg-ink text-canvas hover:border-ink; }
+  .card {
+    @apply rounded-xl2 border border-line bg-panel;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-canvas hover:opacity-90;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-transparent text-ink hover:bg-raised;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-soft;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-faint;
+  }
+  .choice {
+    @apply flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 text-center text-sm font-medium text-soft transition hover:border-faint;
+  }
+  .choice-on {
+    @apply border-ink bg-ink text-canvas hover:border-ink;
+  }
 }
 
 .grain::after {
@@ -93,10 +137,30 @@ main:focus, h1:focus { outline: none; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-@keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
-.live-dot { animation: pulse-dot 2s ease-in-out infinite; }
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -10,11 +10,18 @@ client = TestClient(app)
 
 def air(monkeypatch, aqi=250, category="poor", source="open-meteo-cams"):
     async def fake_now(_):
-        return {"source": source, "city": {"id": "delhi", "name": config.city("delhi")["name"]}, "aqi": {"cpcb": {"aqi": aqi, "category": category}}}
+        return {
+            "source": source,
+            "city": {"id": "delhi", "name": config.city("delhi")["name"]},
+            "aqi": {"cpcb": {"aqi": aqi, "category": category}},
+        }
+
     monkeypatch.setattr(airdata, "now_payload", fake_now)
 
 
-@pytest.mark.parametrize("aqi,level", [(50, "low"), (100, "low"), (101, "caution"), (200, "caution"), (201, "high"), (500, "high")])
+@pytest.mark.parametrize(
+    "aqi,level", [(50, "low"), (100, "low"), (101, "caution"), (200, "caution"), (201, "high"), (500, "high")]
+)
 def test_advisory_levels(aqi, level):
     assert community.advisory_level(aqi) == level
 
@@ -46,7 +53,16 @@ def test_sample_air_numbers_are_never_shared(monkeypatch):
     assert body["air_available"] is False and body["aqi"] is None and "389" not in body["share_text"]
 
 
-@pytest.mark.parametrize("payload", [{"households": 0}, {"households": 5001}, {"participation_percent": 5}, {"group_type": "club"}, {"pledges": ["ALT_EV"]}])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"households": 0},
+        {"households": 5001},
+        {"participation_percent": 5},
+        {"group_type": "club"},
+        {"pledges": ["ALT_EV"]},
+    ],
+)
 def test_invalid_community_input_is_rejected(payload):
     assert client.post("/v1/community/advisory", json=payload).status_code == 422
 

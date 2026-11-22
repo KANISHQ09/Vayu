@@ -1,8 +1,10 @@
 """Community advisories and collective-impact estimates. Nothing here is stored."""
+
 from __future__ import annotations
 
 from app.core import config
 from app.core.schemas import CommunityRequest
+from app.core.types import JsonDict
 from app.modules import airdata
 
 
@@ -12,7 +14,7 @@ def advisory_level(aqi: int) -> str:
     return "caution" if aqi <= 200 else "high"
 
 
-def collective_impact(households: int, participation_percent: int, pledges: list[str], language: str) -> dict:
+def collective_impact(households: int, participation_percent: int, pledges: list[str], language: str) -> JsonDict:
     """Scales the fixed per-household monthly factors by the households who take part."""
     catalogue = {item["id"]: item for item in config.alternatives()}
     adopting = max(1, round(households * participation_percent / 100))
@@ -27,7 +29,7 @@ def collective_impact(households: int, participation_percent: int, pledges: list
     }
 
 
-async def build_advisory(body: CommunityRequest) -> dict:
+async def build_advisory(body: CommunityRequest) -> JsonDict:
     content = config.community()
     language = body.language
     now = await airdata.now_payload(body.city)

@@ -21,9 +21,9 @@ The PRD, SRS, System Design and Implementation Plan describe the full target pro
 
 | ID | Requirement | Status | Notes |
 | --- | --- | --- | --- |
-| FR-01 | Onboarding and household profile | Partial | Manual city only, no GPS |
+| FR-01 | Onboarding and household profile | Done | 12 cities, with optional on-device nearest-city detection. Coordinates are never sent |
 | FR-02 | Current air and 72-hour forecast | Partial | Model data, no local monitor fusion |
-| FR-03 | Daily plan and updates | Partial | Generated on open, no scheduled alerts |
+| FR-03 | Daily plan and updates | Partial | Generated on open with a low-emission routine summary and best affordable switch. No scheduled alerts |
 | FR-04 | Vulnerability personalisation | Done | Tiers T0 to T3 |
 | FR-05 | Indoor guidance | Done | Indoor lab, purifier check, DIY and myth check |
 | FR-06 | Sustainable alternatives | Partial | 13 of about 40 planned items |
@@ -55,8 +55,8 @@ The PRD, SRS, System Design and Implementation Plan describe the full target pro
 
 | Area | Current state |
 | --- | --- |
-| Backend | Unit and API tests with a 90% coverage gate |
-| Frontend | ESLint, TypeScript and unit tests |
+| Backend | Ruff lint and format, mypy strict mode, and unit and API tests with a 90% coverage gate |
+| Frontend | ESLint, Prettier, strict TypeScript and unit tests |
 | Browser | Playwright journeys, keyboard checks and phone-width checks |
 | Accessibility | Automated axe WCAG A/AA scan of every page in light and dark themes. Manual screen-reader testing is still needed |
 | Security | Ruff security rules, Bandit, pip-audit and npm audit |

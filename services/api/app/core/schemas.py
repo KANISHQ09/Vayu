@@ -1,4 +1,5 @@
 """Request models. The household holds no names, phone numbers or addresses (SEC-06)."""
+
 from __future__ import annotations
 
 from typing import Literal

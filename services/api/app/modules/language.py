@@ -1,4 +1,5 @@
 """Chooses each reply's language from the question: English, Hindi or Hinglish."""
+
 from __future__ import annotations
 
 import re

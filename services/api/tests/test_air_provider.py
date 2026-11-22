@@ -1,4 +1,5 @@
 """Provider, caching and fallback behaviour, using a mock transport instead of the network."""
+
 import asyncio
 from datetime import datetime
 
@@ -20,11 +21,21 @@ def provider(fail=False, hours=96):
         if "air-quality" in request.url.host:
             pm25 = [120.0] * hours
             pm25[1] = None
-            return httpx.Response(200, json={"hourly": {"time": times, "pm2_5": pm25, "pm10": [None] + [180.0] * (hours - 1)}})
-        return httpx.Response(200, json={"hourly": {
-            "time": times[:-1], "temperature_2m": [15.0] * (hours - 1), "relative_humidity_2m": [60] * (hours - 1),
-            "wind_speed_10m": [5.0] * (hours - 1), "boundary_layer_height": [400.0] * (hours - 1),
-        }})
+            return httpx.Response(
+                200, json={"hourly": {"time": times, "pm2_5": pm25, "pm10": [None] + [180.0] * (hours - 1)}}
+            )
+        return httpx.Response(
+            200,
+            json={
+                "hourly": {
+                    "time": times[:-1],
+                    "temperature_2m": [15.0] * (hours - 1),
+                    "relative_humidity_2m": [60] * (hours - 1),
+                    "wind_speed_10m": [5.0] * (hours - 1),
+                    "boundary_layer_height": [400.0] * (hours - 1),
+                }
+            },
+        )
 
     return httpx.MockTransport(handler), calls
 
@@ -95,6 +106,9 @@ def test_today_series_always_has_24_hours():
     assert len(day) == 24 and day[5] == 88.0
 
 
-@pytest.mark.parametrize("aqi,category", [(40, "good"), (90, "satisfactory"), (150, "moderate"), (250, "poor"), (350, "very_poor"), (450, "severe")])
+@pytest.mark.parametrize(
+    "aqi,category",
+    [(40, "good"), (90, "satisfactory"), (150, "moderate"), (250, "poor"), (350, "very_poor"), (450, "severe")],
+)
 def test_cpcb_category(aqi, category):
     assert airdata._category(aqi, airdata.CPCB_CATEGORIES) == category

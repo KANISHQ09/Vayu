@@ -18,7 +18,7 @@ Exposure, emissions and cost figures come from a deterministic engine. Gemini ex
 
 | Feature | What it does |
 | --- | --- |
-| Live air | Current PM2.5, PM10, CPCB and US AQI, weather and a 72-hour forecast for Delhi-NCR, Lucknow, Bhopal and Patna |
+| Live air | Current PM2.5, PM10, CPCB and US AQI, weather and a 72-hour forecast for 12 Indian cities, with optional on-device nearest-city detection |
 | Daily Smog Plan | Time-blocked actions based on air, vulnerability, home and budget |
 | Why & Impact | Reason, exposure change, low-to-high range, assumptions and sources for each step |
 | Indoor Air Lab | Test windows, sealing, purifier use and cooking against an indoor air model |

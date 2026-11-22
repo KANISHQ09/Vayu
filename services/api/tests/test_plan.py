@@ -5,7 +5,7 @@ import pytest
 from app.core import config
 from app.core.schemas import Member
 from app.modules import airdata, alternatives, plan
-from app.modules.impact import baseline
+from app.modules.scenario import baseline
 from tests.helpers import WINTER_DAY, family
 
 
@@ -24,8 +24,18 @@ def test_conflicting_actions_are_not_combined():
 @pytest.mark.parametrize("language", ["en", "hi"])
 def test_plan_items_are_explained(monkeypatch, language):
     async def fake_series(_):
-        hours = [{"time": f"2026-01-01T{h:02d}:00", "pm25": WINTER_DAY[h], "pm10": WINTER_DAY[h] * 1.5} for h in range(24)]
-        return {"city": config.city("delhi"), "hours": hours, "source": "demo", "confidence": 0.2, "fetched_at": "", "stale": False}
+        hours = [
+            {"time": f"2026-01-01T{h:02d}:00", "pm25": WINTER_DAY[h], "pm10": WINTER_DAY[h] * 1.5} for h in range(24)
+        ]
+        return {
+            "city": config.city("delhi"),
+            "hours": hours,
+            "source": "demo",
+            "confidence": 0.2,
+            "fetched_at": "",
+            "stale": False,
+        }
+
     monkeypatch.setattr(airdata, "get_series", fake_series)
     monkeypatch.setattr(airdata, "today_pm25", lambda _: WINTER_DAY)
     result = asyncio.run(plan.build_plan(family(), language))
@@ -43,7 +53,15 @@ def test_young_children_are_never_given_an_n95():
 
 def test_plan_always_answers_when_to_open_windows(monkeypatch):
     async def fake_series(_):
-        return {"city": config.city("delhi"), "hours": [], "source": "demo", "confidence": 0.2, "fetched_at": "", "stale": False}
+        return {
+            "city": config.city("delhi"),
+            "hours": [],
+            "source": "demo",
+            "confidence": 0.2,
+            "fetched_at": "",
+            "stale": False,
+        }
+
     monkeypatch.setattr(airdata, "get_series", fake_series)
     monkeypatch.setattr(airdata, "today_pm25", lambda _: WINTER_DAY)
     busy_home = family(has_purifier=True, filter_age_months=8, uses_coil=True, heating="coal_wood", budget="flexible")
@@ -76,3 +94,16 @@ def test_every_knowledge_entry_records_its_source_check():
     for entry in config.knowledge_base():
         assert entry["url"].startswith("https://") and entry["source_check"]
         assert entry["status"] == "draft_pending_clinical_review"
+
+
+def test_best_swap_is_affordable_and_cuts_pollution_and_carbon():
+    swap = alternatives.best_swap(family(commute_mode="motorbike", budget="under5000"), "en")
+    assert swap is not None and swap["within_budget"]
+    assert swap["monthly"]["pm25_g"] > 0 and swap["monthly"]["co2e_kg"] > 0
+
+
+def test_best_swap_is_none_when_nothing_qualifies(monkeypatch):
+    monkeypatch.setattr(
+        alternatives, "rank", lambda *_: {"items": [{"within_budget": False, "monthly": {"pm25_g": 9, "co2e_kg": 9}}]}
+    )
+    assert alternatives.best_swap(family(), "en") is None

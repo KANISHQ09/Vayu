@@ -1,4 +1,5 @@
 """Rule-based safety guard and numeric grounding check."""
+
 from __future__ import annotations
 
 import re
@@ -10,7 +11,9 @@ EMERGENCY = re.compile(
     r"होंठ नीले|नीले होंठ|बेहोश|saa?ns (nahi|nahin|nhi|nai)|saa?ns (lene )?(me|mein) (bahut |bohot |zyada )?(dikkat|takleef|taklif|problem)|(seene|sine|seena|chest|chhati) (me|mein) dard|behosh|neele hoth",
     re.IGNORECASE,
 )
-SELF_HARM = re.compile(r"suicid|kill myself|end my life|want to die|आत्महत्या|मरना चाहता|मरना चाहती|khudkushi", re.IGNORECASE)
+SELF_HARM = re.compile(
+    r"suicid|kill myself|end my life|want to die|आत्महत्या|मरना चाहता|मरना चाहती|khudkushi", re.IGNORECASE
+)
 UNSAFE_OUTPUT = re.compile(
     r"\b\d+(\.\d+)?\s?(mg|mcg|ml|puffs?)\b|"
     r"(?<!if )(?<!when )(?<!unless )\byou (have|are suffering from) (asthma|copd|bronchitis|pneumonia|lung cancer)\b|"
@@ -81,7 +84,10 @@ def output_is_safe(text: str) -> bool:
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 # Names that contain digits but are not quantities.
-NAMED_TOKENS = re.compile(r"PM\s?2[.,]5|PM\s?10|N\s?95|KN\s?95|MERV\s?\d+|H1[234]|CO2e?|CO₂e?|NO2|SO2|O3|24x7|\[kb_[a-z0-9_]+\]", re.IGNORECASE)
+NAMED_TOKENS = re.compile(
+    r"PM\s?2[.,]5|PM\s?10|N\s?95|KN\s?95|MERV\s?\d+|H1[234]|CO2e?|CO₂e?|NO2|SO2|O3|24x7|\[kb_[a-z0-9_]+\]",
+    re.IGNORECASE,
+)
 LIST_MARKER = re.compile(r"^\s*\d+[.)]\s", re.MULTILINE)
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
 ISO_TIME_SEPARATOR = re.compile(r"(?<=\d)T(?=\d{2}:)")

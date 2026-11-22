@@ -1,16 +1,21 @@
 """Rule engine and Daily Smog Plan assembly (rules-only mode is also the production fallback)."""
+
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 import numpy as np
 
 from app.core import config
 from app.core.schemas import Household
-from app.modules import airdata
-from app.modules.impact import ImpactEngine, clean_hour, focus_member, goes_to_work, household_tier
+from app.core.types import JsonDict
+from app.modules import airdata, alternatives
+from app.modules.impact import ImpactEngine
+from app.modules.scenario import clean_hour, focus_member, goes_to_work, household_tier
 
 BUDGET_ORDER = {"free": 0, "under500": 1, "under5000": 2, "flexible": 3}
 COMMUTE_PREFERENCE = ["SWITCH_METRO", "CAR_RECIRCULATE", "QUIET_ROUTE", "WORK_FROM_HOME"]
@@ -25,26 +30,26 @@ DISCLAIMER = {
     "en": "Educational guidance, not a diagnosis. For symptoms or a chronic condition, talk to a doctor.",
     "hi": "यह शैक्षिक जानकारी है, निदान नहीं। लक्षण या पुरानी बीमारी हो तो डॉक्टर से बात करें।",
 }
-_plan_cache: OrderedDict[tuple, dict] = OrderedDict()
+_plan_cache: OrderedDict[tuple[object, ...], JsonDict] = OrderedDict()
 
 
 @dataclass(frozen=True)
 class ScoredAction:
     score: float
     action_id: str
-    meta: dict
-    action: dict
-    impact: dict | None
+    meta: JsonDict
+    action: JsonDict
+    impact: JsonDict | None
 
 
 def clear_plan_cache() -> None:
     _plan_cache.clear()
 
 
-def requirement_met(requires: dict, household: Household, tier: int) -> bool:
+def requirement_met(requires: JsonDict, household: Household, tier: int) -> bool:
     city = config.city(household.city) or {}
     goes_out = household.commute_mode != "none" or household.outdoor_routine
-    checks = {
+    checks: dict[str, Callable[[Any], bool]] = {
         "purifier": lambda value: household.has_purifier == value,
         "min_filter_age": lambda value: household.filter_age_months >= value,
         "incense": lambda value: household.uses_incense == value,
@@ -62,11 +67,13 @@ def requirement_met(requires: dict, household: Household, tier: int) -> bool:
     return all(checks[key](value) for key, value in requires.items())
 
 
-def _action_eligible(action: dict, household: Household, tier: int) -> bool:
-    return BUDGET_ORDER[action["cost_band"]] <= BUDGET_ORDER[household.budget] and requirement_met(action["requires"], household, tier)
+def _action_eligible(action: JsonDict, household: Household, tier: int) -> bool:
+    return BUDGET_ORDER[action["cost_band"]] <= BUDGET_ORDER[household.budget] and requirement_met(
+        action["requires"], household, tier
+    )
 
 
-def _remove_conflicts(selected: dict[str, dict]) -> None:
+def _remove_conflicts(selected: dict[str, JsonDict]) -> None:
     if "EXERCISE_INDOORS" in selected:
         selected.pop("SHIFT_OUTDOOR", None)
     available = [action_id for action_id in COMMUTE_PREFERENCE if action_id in selected]
@@ -74,11 +81,11 @@ def _remove_conflicts(selected: dict[str, dict]) -> None:
         selected.pop(action_id)
 
 
-def select_actions(household: Household, mean_pm25: float) -> dict[str, dict]:
+def select_actions(household: Household, mean_pm25: float) -> dict[str, JsonDict]:
     """Evaluate declarative rules and return eligible actions with their rule IDs."""
     tier = household_tier(household)
     catalogue = config.actions()
-    selected: dict[str, dict] = {}
+    selected: dict[str, JsonDict] = {}
     for rule in config.rules():
         when = rule["when"]
         if mean_pm25 < when.get("min_pm25", 0) or tier < when.get("min_tier", 0):
@@ -92,7 +99,7 @@ def select_actions(household: Household, mean_pm25: float) -> dict[str, dict]:
     return selected
 
 
-def _window(action: dict, hour: int, minutes: int, household: Household) -> tuple[int, str]:
+def _window(action: JsonDict, hour: int, minutes: int, household: Household) -> tuple[int, str]:
     block = action["block"]
     if action["id"] == VENTILATION:
         return hour, f"{hour:02d}:00-{hour:02d}:{minutes:02d}"
@@ -108,24 +115,32 @@ def _window(action: dict, hour: int, minutes: int, household: Household) -> tupl
     }[block]
 
 
-def _confidence(base: float, impact: dict) -> float:
+def _confidence(base: float, impact: JsonDict) -> float:
     spread = impact["delta_24h_pm25"]
     width = abs(spread["high"] - spread["low"]) / (2 * abs(spread["central"]) + 1)
-    return round(base * (1 - min(width, 0.5)), 2)
+    return round(float(base * (1 - min(width, 0.5))), 2)
 
 
-def _sources(action: dict, series: dict) -> list[dict]:
+def _sources(action: JsonDict, series: JsonDict) -> list[JsonDict]:
     kb = {item["id"]: item for item in config.knowledge_base()}
     sources = [
         {"id": ref, "title": kb[ref]["title"], "publisher": kb[ref]["publisher"], "url": kb[ref]["url"]}
-        for ref in action["kb_refs"] if ref in kb
+        for ref in action["kb_refs"]
+        if ref in kb
     ]
     if series["source"] != "demo":
-        sources.append({"id": "open_meteo", "title": "Air Quality API (CAMS)", "publisher": "Open-Meteo", "url": "https://open-meteo.com/en/docs/air-quality-api"})
+        sources.append(
+            {
+                "id": "open_meteo",
+                "title": "Air Quality API (CAMS)",
+                "publisher": "Open-Meteo",
+                "url": "https://open-meteo.com/en/docs/air-quality-api",
+            }
+        )
     return sources
 
 
-def _score_actions(selected: dict[str, dict], engine: ImpactEngine) -> list[ScoredAction]:
+def _score_actions(selected: dict[str, JsonDict], engine: ImpactEngine) -> list[ScoredAction]:
     catalogue = config.actions()
     scored = []
     for action_id, meta in selected.items():
@@ -155,7 +170,9 @@ def _choose(scored: list[ScoredAction]) -> list[ScoredAction]:
     return numeric + [row for row in effective if row.impact is None]
 
 
-def _plan_item(row: ScoredAction, context: dict, hour: int, household: Household, series: dict, language: str) -> dict:
+def _plan_item(
+    row: ScoredAction, context: JsonDict, hour: int, household: Household, series: JsonDict, language: str
+) -> JsonDict:
     action = row.action
     start, window = _window(action, hour, context["vent_minutes"], household)
     return {
@@ -177,7 +194,7 @@ def _plan_item(row: ScoredAction, context: dict, hour: int, household: Household
     }
 
 
-def _narrative(city: str, mean_pm25: float, summary: dict, age_band: str, language: str) -> str:
+def _narrative(city: str, mean_pm25: float, summary: JsonDict, age_band: str, language: str) -> str:
     before, after = summary["before_24h"]["central"], summary["after_24h"]["central"]
     percent = summary["impact"]["percent"]["central"]
     label = FOCUS_LABEL[language][age_band]
@@ -185,16 +202,18 @@ def _narrative(city: str, mean_pm25: float, summary: dict, age_band: str, langua
     if language == "hi":
         return (
             f"{city} में आज PM2.5 का औसत लगभग {average} µg/m³ है। "
-            f"इस योजना से {label} रोज़ का एक्सपोज़र {before:.0f} से घटकर {after:.0f} µg/m³ हो सकता है, यानी लगभग {percent:.0f}% कम।"
+            f"इस योजना से {label} रोज़ का एक्सपोज़र {before:.0f} से घटकर {after:.0f} µg/m³ हो सकता है, "
+            f"यानी लगभग {percent:.0f}% कम।"
         )
     owner = label if age_band == "adult" else f"{label}'s"
     return (
         f"{city} averages about {average} µg/m³ of PM2.5 today. "
-        f"Following this plan could bring {owner} daily exposure from {before:.0f} to {after:.0f} µg/m³, about {percent:.0f}% less."
+        f"Following this plan could bring {owner} daily exposure from {before:.0f} to {after:.0f} µg/m³, "
+        f"about {percent:.0f}% less."
     )
 
 
-def _build(household: Household, language: str, series: dict) -> dict:
+def _build(household: Household, language: str, series: JsonDict) -> JsonDict:
     c_out = airdata.today_pm25(series)
     array = np.asarray(c_out)
     engine = ImpactEngine(household, c_out, language)
@@ -207,7 +226,10 @@ def _build(household: Household, language: str, series: dict) -> dict:
         "vent_minutes": 20 if array[hour] < 150 else 10,
     }
     chosen = _choose(_score_actions(select_actions(household, float(array.mean())), engine))
-    items = sorted((_plan_item(row, context, hour, household, series, language) for row in chosen), key=lambda item: item["sort_hour"])
+    items = sorted(
+        (_plan_item(row, context, hour, household, series, language) for row in chosen),
+        key=lambda item: item["sort_hour"],
+    )
     summary = engine.summary([item["action_id"] for item in items if not item["info_only"]])
     focus = focus_member(household)
     return {
@@ -215,19 +237,33 @@ def _build(household: Household, language: str, series: dict) -> dict:
         "mode": "rules",
         "tier": household_tier(household),
         "focus_age_band": focus.age_band,
-        "narrative": _narrative(series["city"]["name"][language], float(array.mean()), summary, focus.age_band, language),
+        "narrative": _narrative(
+            series["city"]["name"][language], float(array.mean()), summary, focus.age_band, language
+        ),
         "items": items,
         "summary": summary,
+        "best_swap": alternatives.best_swap(household, language),
         "clean_hour": hour,
-        "air": {"source": series["source"], "confidence": series["confidence"], "stale": series["stale"], "fetched_at": series["fetched_at"]},
+        "air": {
+            "source": series["source"],
+            "confidence": series["confidence"],
+            "stale": series["stale"],
+            "fetched_at": series["fetched_at"],
+        },
         "disclaimer": DISCLAIMER[language],
     }
 
 
-async def build_plan(household: Household, language: str) -> dict:
+async def build_plan(household: Household, language: str) -> JsonDict:
     """Plans are cached until the household, language, air reading or date changes."""
     series = await airdata.get_series(household.city)
-    key = (household.model_dump_json(), language, series["source"], series["fetched_at"], datetime.now(airdata.IST).date())
+    key = (
+        household.model_dump_json(),
+        language,
+        series["source"],
+        series["fetched_at"],
+        datetime.now(airdata.IST).date(),
+    )
     if key in _plan_cache:
         _plan_cache.move_to_end(key)
         return _plan_cache[key]
@@ -238,7 +274,7 @@ async def build_plan(household: Household, language: str) -> dict:
     return result
 
 
-async def combined_impact(household: Household, action_ids: list[str], language: str) -> dict:
+async def combined_impact(household: Household, action_ids: list[str], language: str) -> JsonDict:
     series = await airdata.get_series(household.city)
     engine = ImpactEngine(household, airdata.today_pm25(series), language)
     valid = [item for item in action_ids if item in config.actions() and not config.actions()[item].get("info")]

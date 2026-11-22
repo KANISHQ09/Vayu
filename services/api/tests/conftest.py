@@ -18,8 +18,12 @@ def isolated_state():
 @pytest.fixture
 def llm_on(monkeypatch):
     async def fake_now(_):
-        return {"city": {"id": "delhi", "name": config.city("delhi")["name"]}, "current": {"pm25": 214.0, "pm10": 300.0},
-                "aqi": {"cpcb": {"aqi": 372, "category": "very_poor"}, "us": {"aqi": 289, "category": "very_unhealthy"}}}
+        return {
+            "city": {"id": "delhi", "name": config.city("delhi")["name"]},
+            "current": {"pm25": 214.0, "pm10": 300.0},
+            "aqi": {"cpcb": {"aqi": 372, "category": "very_poor"}, "us": {"aqi": 289, "category": "very_unhealthy"}},
+        }
+
     monkeypatch.setattr(config, "llm_enabled", lambda: True)
     monkeypatch.setattr(airdata, "now_payload", fake_now)
 

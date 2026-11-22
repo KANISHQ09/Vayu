@@ -7,7 +7,14 @@ import type { AirForecast, AirNow, Plan } from "./types";
 
 const CACHE_KEY = "vayu.lastPlan";
 
-interface DayData { plan: Plan | null; air: AirNow | null; forecast: AirForecast | null; error: boolean; cached: boolean; reload: () => void }
+interface DayData {
+  plan: Plan | null;
+  air: AirNow | null;
+  forecast: AirForecast | null;
+  error: boolean;
+  cached: boolean;
+  reload: () => void;
+}
 const DayContext = createContext<DayData | null>(null);
 
 export function useDay() {
@@ -17,12 +24,22 @@ export function useDay() {
 }
 
 export function clearDayCache() {
-  try { window.localStorage.removeItem(CACHE_KEY); } catch { /* Storage may be blocked. */ }
+  try {
+    window.localStorage.removeItem(CACHE_KEY);
+  } catch {
+    /* Storage may be blocked. */
+  }
 }
 
 export function DayProvider({ children }: { children: ReactNode }) {
   const { household, language } = useStore();
-  const [state, setState] = useState<Omit<DayData, "reload">>({ plan: null, air: null, forecast: null, error: false, cached: false });
+  const [state, setState] = useState<Omit<DayData, "reload">>({
+    plan: null,
+    air: null,
+    forecast: null,
+    error: false,
+    cached: false,
+  });
   const [nonce, setNonce] = useState(0);
   const reload = useCallback(() => setNonce((value) => value + 1), []);
 
@@ -34,7 +51,11 @@ export function DayProvider({ children }: { children: ReactNode }) {
       .then(([plan, air, forecast]) => {
         if (cancelled) return;
         setState({ plan, air, forecast, error: false, cached: false });
-        try { window.localStorage.setItem(CACHE_KEY, JSON.stringify({ plan, air, forecast, language })); } catch { /* Storage may be blocked. */ }
+        try {
+          window.localStorage.setItem(CACHE_KEY, JSON.stringify({ plan, air, forecast, language }));
+        } catch {
+          /* Storage may be blocked. */
+        }
       })
       .catch(() => {
         if (cancelled) return;
@@ -44,10 +65,14 @@ export function DayProvider({ children }: { children: ReactNode }) {
             setState({ plan: saved.plan, air: saved.air, forecast: saved.forecast, error: false, cached: true });
             return;
           }
-        } catch { /* Fall through to the error state. */ }
+        } catch {
+          /* Fall through to the error state. */
+        }
         setState((previous) => ({ ...previous, error: true }));
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [household, language, nonce]);
 
   const value = useMemo(() => ({ ...state, reload }), [state, reload]);

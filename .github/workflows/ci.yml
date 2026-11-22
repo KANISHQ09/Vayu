@@ -23,6 +23,7 @@ jobs:
           cache-dependency-path: services/api/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests
+      - run: ruff format --check app tests
       - run: mypy app
       - run: bandit -q -r app
       - run: pip-audit -r requirements.txt
@@ -42,6 +43,7 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high

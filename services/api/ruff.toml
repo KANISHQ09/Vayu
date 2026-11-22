@@ -1,8 +1,8 @@
 target-version = "py312"
-line-length = 210
+line-length = 120
 
 [lint]
-select = ["E", "F", "I", "B", "S", "C90", "UP", "SIM"]
+select = ["E", "F", "I", "B", "S", "C90", "UP", "SIM", "C4", "PIE", "RET", "N"]
 # Word lists stay readable as split strings.
 ignore = ["SIM905"]
 
@@ -10,4 +10,9 @@ ignore = ["SIM905"]
 max-complexity = 10
 
 [lint.per-file-ignores]
-"tests/*" = ["S101", "S105", "S106"]
+"tests/*" = ["S101", "S105", "S106", "E501"]
+# Prompts, bilingual copy and safety patterns read better unbroken.
+"app/modules/assistant_prompts.py" = ["E501"]
+"app/modules/assistant_tools.py" = ["E501"]
+"app/modules/language.py" = ["E501"]
+"app/modules/safety.py" = ["E501"]

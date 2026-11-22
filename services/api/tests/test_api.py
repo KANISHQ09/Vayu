@@ -1,4 +1,5 @@
 """Route-level tests through the real FastAPI app, with no external network."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,13 +9,36 @@ from app.modules import airdata
 from tests.helpers import WINTER_DAY
 
 client = TestClient(app)
-HOME = {"city": "delhi", "members": [{"age_band": "adult"}, {"age_band": "child", "conditions": ["asthma"]}], "commute_mode": "petrol_car", "uses_incense": True}
+HOME = {
+    "city": "delhi",
+    "members": [{"age_band": "adult"}, {"age_band": "child", "conditions": ["asthma"]}],
+    "commute_mode": "petrol_car",
+    "uses_incense": True,
+}
 
 
 @pytest.fixture
 def live_air(monkeypatch):
-    hours = [{"time": f"2026-11-22T{h:02d}:00", "pm25": float(WINTER_DAY[h]), "pm10": WINTER_DAY[h] * 1.5, "temperature": 15, "humidity": 60, "wind": 5, "mixing_height": 400} for h in range(24)]
-    series = {"city": config.city("delhi"), "hours": hours, "source": "open-meteo-cams", "confidence": 0.7, "fetched_at": "2026-11-22T10:00:00+05:30", "stale": False}
+    hours = [
+        {
+            "time": f"2026-11-22T{h:02d}:00",
+            "pm25": float(WINTER_DAY[h]),
+            "pm10": WINTER_DAY[h] * 1.5,
+            "temperature": 15,
+            "humidity": 60,
+            "wind": 5,
+            "mixing_height": 400,
+        }
+        for h in range(24)
+    ]
+    series = {
+        "city": config.city("delhi"),
+        "hours": hours,
+        "source": "open-meteo-cams",
+        "confidence": 0.7,
+        "fetched_at": "2026-11-22T10:00:00+05:30",
+        "stale": False,
+    }
 
     async def fake_series(_):
         return series
@@ -36,7 +60,9 @@ def test_production_health_exposes_only_setup_booleans(monkeypatch):
 
 
 def test_cities():
-    assert {city["id"] for city in client.get("/v1/cities").json()} == {"delhi", "lucknow", "bhopal", "patna"}
+    cities = client.get("/v1/cities").json()
+    assert len(cities) == 12 and {"delhi", "kanpur", "kolkata"} <= {city["id"] for city in cities}
+    assert all(city["name"]["hi"] and -90 <= city["lat"] <= 90 and -180 <= city["lon"] <= 180 for city in cities)
 
 
 @pytest.mark.parametrize("path", ["/v1/air/now?city=atlantis", "/v1/air/forecast?city=atlantis"])
@@ -65,12 +91,16 @@ def test_plan_route(live_air, language):
 
 
 def test_combined_ignores_unknown_and_comfort_actions(live_air):
-    body = client.post("/v1/impact/combined", json={"household": HOME, "action_ids": ["NO_INCENSE", "HYDRATE_REST", "NOT_REAL"]}).json()
+    body = client.post(
+        "/v1/impact/combined", json={"household": HOME, "action_ids": ["NO_INCENSE", "HYDRATE_REST", "NOT_REAL"]}
+    ).json()
     assert body["action_ids"] == ["NO_INCENSE"]
 
 
 def test_indoor_route(live_air):
-    closed = client.post("/v1/indoor/advice", json={"household": HOME, "windows_open_minutes": 0, "purifier_on": True}).json()
+    closed = client.post(
+        "/v1/indoor/advice", json={"household": HOME, "windows_open_minutes": 0, "purifier_on": True}
+    ).json()
     open_window = client.post("/v1/indoor/advice", json={"household": HOME, "windows_open_minutes": 120}).json()
     assert closed["indoor_24h"]["central"] < open_window["indoor_24h"]["central"]
 

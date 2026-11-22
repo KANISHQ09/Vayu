@@ -1,10 +1,12 @@
 """HTTP plumbing shared by the API routes."""
+
 from __future__ import annotations
 
 import uuid
 
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core import config
 from app.core.limits import ClientRateLimiter
@@ -20,17 +22,17 @@ compute_limiter = ClientRateLimiter(COMPUTE_LIMIT_PER_MINUTE)
 class StripApiPrefix:
     """Vercel forwards /api/... unchanged, while routes are defined without the prefix."""
 
-    def __init__(self, inner):
+    def __init__(self, inner: ASGIApp) -> None:
         self.inner = inner
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and (scope["path"] == "/api" or scope["path"].startswith("/api/")):
             path = scope["path"][4:] or "/"
             scope = {**scope, "path": path, "raw_path": path.encode()}
         await self.inner(scope, receive, send)
 
 
-def error_response(status: int, code: str, message: str, details=None) -> JSONResponse:
+def error_response(status: int, code: str, message: str, details: object = None) -> JSONResponse:
     return JSONResponse(
         status_code=status,
         content={"error": {"code": code, "message": message, "details": details, "trace_id": uuid.uuid4().hex}},

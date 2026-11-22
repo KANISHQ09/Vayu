@@ -15,8 +15,18 @@ def run(name, tool_input=None):
 @pytest.fixture(params=["open-meteo-cams", "demo"])
 def air(request, monkeypatch):
     source = request.param
-    hours = [{"time": f"2026-11-22T{h:02d}:00", "pm25": float(WINTER_DAY[h]), "aqi": {"cpcb": {"aqi": 300 + h}}} for h in range(24)]
-    series = {"city": config.city("delhi"), "hours": hours, "source": source, "confidence": 0.7, "fetched_at": f"{source}-time", "stale": False}
+    hours = [
+        {"time": f"2026-11-22T{h:02d}:00", "pm25": float(WINTER_DAY[h]), "aqi": {"cpcb": {"aqi": 300 + h}}}
+        for h in range(24)
+    ]
+    series = {
+        "city": config.city("delhi"),
+        "hours": hours,
+        "source": source,
+        "confidence": 0.7,
+        "fetched_at": f"{source}-time",
+        "stale": False,
+    }
 
     async def fake_series(_):
         return series
@@ -34,12 +44,15 @@ def air(request, monkeypatch):
     return source
 
 
-@pytest.mark.parametrize("name,tool_input", [
-    ("get_air_quality", {}),
-    ("get_forecast", {"hours": 6}),
-    ("get_plan", {}),
-    ("compute_impact", {"action_ids": ["NO_INCENSE"]}),
-])
+@pytest.mark.parametrize(
+    "name,tool_input",
+    [
+        ("get_air_quality", {}),
+        ("get_forecast", {"hours": 6}),
+        ("get_plan", {}),
+        ("compute_impact", {"action_ids": ["NO_INCENSE"]}),
+    ],
+)
 def test_tools_never_expose_sample_numbers(air, name, tool_input):
     result = run(name, tool_input)
     if air == "demo":

@@ -1,11 +1,28 @@
-import type { Alternative, AirForecast, AirNow, CommunityAdvisory, GroupType, Household, IndoorResult, Language, PledgeId, Plan, Source, Summary } from "./types";
+import type {
+  Alternative,
+  AirForecast,
+  AirNow,
+  City,
+  CommunityAdvisory,
+  GroupType,
+  Household,
+  IndoorResult,
+  Language,
+  PledgeId,
+  Plan,
+  Source,
+  Summary,
+} from "./types";
 
 export class ApiError extends Error {}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+    response = await fetch(`/api${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
   } catch {
     throw new ApiError("offline");
   }
@@ -16,20 +33,33 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json();
 }
 
-const post = <T,>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
+const post = <T>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
 
 export const api = {
+  cities: () => request<City[]>("/v1/cities"),
   airNow: (city: string) => request<AirNow>(`/v1/air/now?city=${encodeURIComponent(city)}`),
   forecast: (city: string) => request<AirForecast>(`/v1/air/forecast?city=${encodeURIComponent(city)}&hours=72`),
   plan: (household: Household, language: Language) => post<Plan>("/v1/plan/today", { household, language }),
   combined: (household: Household, action_ids: string[], language: Language) =>
     post<Summary & { action_ids: string[] }>("/v1/impact/combined", { household, action_ids, language }),
-  indoor: (household: Household, language: Language, options: { windows_open_minutes: number; sealed: boolean; purifier_on: boolean; cooking_vented: boolean }) =>
-    post<IndoorResult>("/v1/indoor/advice", { household, language, ...options }),
+  indoor: (
+    household: Household,
+    language: Language,
+    options: { windows_open_minutes: number; sealed: boolean; purifier_on: boolean; cooking_vented: boolean },
+  ) => post<IndoorResult>("/v1/indoor/advice", { household, language, ...options }),
   alternatives: (household: Household, language: Language) =>
-    post<{ weights: Record<string, number>; factors_version: string; items: Alternative[] }>("/v1/alternatives", { household, language }),
-  community: (body: { city: string; group_type: GroupType; households: number; participation_percent: number; pledges: PledgeId[]; language: Language }) =>
-    post<CommunityAdvisory>("/v1/community/advisory", body),
+    post<{ weights: Record<string, number>; factors_version: string; items: Alternative[] }>("/v1/alternatives", {
+      household,
+      language,
+    }),
+  community: (body: {
+    city: string;
+    group_type: GroupType;
+    households: number;
+    participation_percent: number;
+    pledges: PledgeId[];
+    language: Language;
+  }) => post<CommunityAdvisory>("/v1/community/advisory", body),
 };
 
 export interface ChatHandlers {
@@ -40,14 +70,22 @@ export interface ChatHandlers {
 }
 
 export async function streamChat(
-  body: { household: Household; language: Language; message: string; history: { role: "user" | "assistant"; content: string }[] },
+  body: {
+    household: Household;
+    language: Language;
+    message: string;
+    history: { role: "user" | "assistant"; content: string }[];
+  },
   handlers: ChatHandlers,
   signal?: AbortSignal,
 ) {
   let finished = false;
   try {
     const response = await fetch("/api/v1/assistant/chat", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
     });
     if (!response.ok || !response.body) throw new ApiError("unavailable");
     const reader = response.body.getReader();
@@ -66,8 +104,14 @@ export async function streamChat(
         const parsed = JSON.parse(data);
         if (event === "status") handlers.onStatus(parsed.stage);
         if (event === "delta") handlers.onDelta(parsed.text);
-        if (event === "done") { finished = true; handlers.onDone(parsed); }
-        if (event === "error") { finished = true; handlers.onError(); }
+        if (event === "done") {
+          finished = true;
+          handlers.onDone(parsed);
+        }
+        if (event === "error") {
+          finished = true;
+          handlers.onError();
+        }
       }
     }
     if (!finished) handlers.onError();

@@ -3,6 +3,7 @@
 Hosted deployments run several API instances, so the caps live in Redis. If Redis
 is missing or failing in production, AI is refused and users get rules-only answers.
 """
+
 from __future__ import annotations
 
 import logging
@@ -54,9 +55,13 @@ async def reserve_llm_chat(transport: httpx.AsyncBaseTransport | None = None) ->
 
     now = datetime.now(UTC)
     command = [
-        "EVAL", RESERVE_SCRIPT, "2",
-        f"vayu:llm:minute:{now:%Y%m%d%H%M}", f"vayu:llm:day:{now:%Y%m%d}",
-        str(config.LLM_MAX_CHATS_PER_MINUTE), str(config.LLM_MAX_CHATS_PER_DAY),
+        "EVAL",
+        RESERVE_SCRIPT,
+        "2",
+        f"vayu:llm:minute:{now:%Y%m%d%H%M}",
+        f"vayu:llm:day:{now:%Y%m%d}",
+        str(config.LLM_MAX_CHATS_PER_MINUTE),
+        str(config.LLM_MAX_CHATS_PER_DAY),
     ]
     try:
         async with httpx.AsyncClient(timeout=REDIS_TIMEOUT_SECONDS, transport=transport) as client:
@@ -66,7 +71,7 @@ async def reserve_llm_chat(transport: httpx.AsyncBaseTransport | None = None) ->
                 json=command,
             )
         response.raise_for_status()
-        return response.json().get("result") == 1
+        return bool(response.json().get("result") == 1)
     except (httpx.HTTPError, ValueError, AttributeError) as error:
         log.warning("AI disabled: spend-cap store failed (%s)", type(error).__name__)
         return False

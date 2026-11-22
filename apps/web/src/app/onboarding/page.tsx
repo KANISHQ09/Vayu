@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SmogField } from "@/components/SmogField";
 import { Logo, Segmented, useAsync } from "@/components/ui";
 import type { MessageKey } from "@/lib/i18n";
@@ -52,6 +52,8 @@ export default function Onboarding() {
   const [direction, setDirection] = useState(1);
   const [draft, setDraft] = useState<Household>(BLANK);
   const [consent, setConsent] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
   const cities = useAsync<{ id: string; name: Record<Language, string> }[]>(() => fetch("/api/v1/cities").then((response) => {
     if (!response.ok) throw new Error("unavailable");
     return response.json();
@@ -60,6 +62,11 @@ export default function Onboarding() {
   useEffect(() => {
     if (ready && household) { setDraft(household); setConsent(true); }
   }, [ready, household]);
+
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    headingRef.current?.focus();
+  }, [step]);
 
   const set = <K extends keyof Household>(key: K, value: Household[K]) => setDraft((previous) => ({ ...previous, [key]: value }));
   const setMember = (index: number, patch: Partial<Household["members"][number]>) =>
@@ -76,10 +83,10 @@ export default function Onboarding() {
       {draft.members.map((member, index) => (
         <motion.div layout key={index} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="rounded-xl border border-line p-3">
           <div className="flex items-center gap-2">
-            <select aria-label={t("adult")} value={member.age_band} onChange={(event) => setMember(index, { age_band: event.target.value as AgeBand, pregnant: false })} className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-3 text-sm font-medium">
+            <select aria-label={`${t("personAge")} ${index + 1}`} value={member.age_band} onChange={(event) => setMember(index, { age_band: event.target.value as AgeBand, pregnant: false })} className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-3 text-sm font-medium">
               {AGES.map((age) => <option key={age} value={age}>{t(age)}</option>)}
             </select>
-            {draft.members.length > 1 && <button type="button" aria-label={t("remove")} onClick={() => set("members", draft.members.filter((_, position) => position !== index))} className="grid h-11 w-11 place-items-center rounded-lg text-faint hover:bg-raised hover:text-ink"><Trash2 size={16} aria-hidden /></button>}
+            {draft.members.length > 1 && <button type="button" aria-label={`${t("remove")} ${index + 1}`} onClick={() => set("members", draft.members.filter((_, position) => position !== index))} className="grid h-11 w-11 place-items-center rounded-lg text-faint hover:bg-raised hover:text-ink"><Trash2 size={16} aria-hidden /></button>}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {CONDITIONS.map((condition) => {
@@ -124,7 +131,7 @@ export default function Onboarding() {
   ];
 
   return (
-    <main className="grain relative min-h-[100svh] overflow-hidden">
+    <main id="main" tabIndex={-1} className="grain relative min-h-[100svh] overflow-hidden">
       <SmogField density={Math.max(0.12, 0.8 - step * 0.16)} />
       <div className="relative mx-auto flex min-h-[100svh] max-w-xl flex-col px-4 py-4 sm:px-6">
         <header className="flex items-center justify-between gap-2">
@@ -132,7 +139,7 @@ export default function Onboarding() {
           <Segmented label={t("language")} value={language} onChange={(value) => update({ language: value })} options={[{ value: "en", label: "EN" }, { value: "hi", label: "हिं" }]} />
         </header>
 
-        <div className="mt-6" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={t("obStep")}>
+        <div className="mt-6" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-valuetext={`${t("obStep")} ${step + 1} ${t("obOf")} ${STEPS.length}`} aria-label={t("obTitle")}>
           <div className="flex gap-1.5">{STEPS.map((_, index) => (
             <div key={index} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
               <motion.div className="h-full bg-ink" initial={false} animate={{ width: index <= step ? "100%" : "0%" }} transition={{ duration: 0.4 }} />
@@ -144,7 +151,7 @@ export default function Onboarding() {
         <div className="my-5 flex-1">
           <motion.section key={step} initial={{ opacity: 0, x: direction * 28 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="rounded-xl3 border border-line bg-panel/90 p-5 backdrop-blur-md sm:p-7">
-            <h1 className="font-display text-3xl font-semibold tracking-tight">{t(STEPS[step][0])}</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="font-display text-3xl font-semibold tracking-tight">{t(STEPS[step][0])}</h1>
             <p className="mb-5 mt-1 text-sm text-soft">{t(STEPS[step][1])}</p>
             {screens[step]}
           </motion.section>

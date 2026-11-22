@@ -2,10 +2,15 @@
     "name": "@vayu/web",
     "version": "0.1.0",
     "private": true,
+    "license": "MIT",
     "scripts": {
         "dev": "next dev -p 3000",
         "build": "next build",
-        "start": "next start -p 3000"
+        "start": "next start -p 3000",
+        "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "test:e2e": "playwright test"
     },
     "dependencies": {
         "framer-motion": "11.18.2",
@@ -15,18 +20,24 @@
         "react-dom": "18.3.1"
     },
     "devDependencies": {
-        "@types/node": "22.10.2",
+        "@axe-core/playwright": "4.14.0",
+        "@eslint/eslintrc": "3.3.7",
+        "@playwright/test": "1.65.1",
+        "@types/node": "22.20.5",
         "@types/react": "18.3.18",
         "@types/react-dom": "18.3.5",
         "autoprefixer": "10.4.20",
+        "eslint": "9.39.5",
+        "eslint-config-next": "15.5.29",
         "postcss": "8.5.33",
         "tailwindcss": "3.4.17",
-        "typescript": "5.7.2"
+        "typescript": "5.7.2",
+        "vitest": "5.1.1"
     },
     "engines": {
-        "node": ">=20.9"
+        "node": ">=22.12"
     },
     "overrides": {
-        "postcss": "$postcss"
+        "postcss": "8.5.33"
     }
 }

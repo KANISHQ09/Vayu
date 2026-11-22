@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BookHeart, CalendarClock, Home, MessageCircle, Recycle, Settings, Sun } from "lucide-react";
+import { BookHeart, CalendarClock, Home, MessageCircle, Recycle, Settings, Sun, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -15,6 +15,7 @@ const NAV: { href: string; label: MessageKey; icon: typeof Home }[] = [
   { href: "/app/plan", label: "navPlan", icon: CalendarClock },
   { href: "/app/indoor", label: "navIndoor", icon: Home },
   { href: "/app/alternatives", label: "navSwitch", icon: Recycle },
+  { href: "/app/community", label: "navCommunity", icon: Users },
   { href: "/app/assistant", label: "navAsk", icon: MessageCircle },
   { href: "/app/journal", label: "navJournal", icon: BookHeart },
 ];
@@ -52,7 +53,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <div className="min-h-[100svh] lg:grid lg:grid-cols-[232px_1fr]">
         <aside className="sticky top-0 hidden h-[100svh] flex-col border-r border-line p-4 lg:flex">
           <div className="px-2 py-1"><Logo href="/" /></div>
-          <nav className="mt-7 flex flex-1 flex-col gap-1" aria-label="Main">{NAV.map((item) => <NavLink key={item.href} item={item} />)}</nav>
+          <nav className="mt-7 flex flex-1 flex-col gap-1" aria-label={t("navMain")}>{NAV.map((item) => <NavLink key={item.href} item={item} />)}</nav>
           <Link href="/app/settings" className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium ${pathname.startsWith("/app/settings") ? "bg-raised text-ink" : "text-faint hover:text-ink"}`}>
             <Settings size={18} aria-hidden /> {t("navSettings")}
           </Link>
@@ -63,13 +64,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Logo href="/" />
             <Link href="/app/settings" aria-label={t("navSettings")} className="grid h-11 w-11 place-items-center rounded-full text-soft hover:bg-raised"><Settings size={19} aria-hidden /></Link>
           </header>
-          <motion.main key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          <motion.main id="main" tabIndex={-1} key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="mx-auto max-w-5xl px-4 pb-28 pt-2 sm:px-6 lg:pb-12 lg:pt-8">
             {children}
           </motion.main>
         </div>
 
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex gap-0.5 border-t border-line bg-panel/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-md lg:hidden">
+        <nav aria-label={t("navMain")} className="fixed inset-x-0 bottom-0 z-40 flex gap-0.5 border-t border-line bg-panel/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur-md lg:hidden">
           {NAV.map((item) => <NavLink key={item.href} item={item} compact />)}
         </nav>
       </div>

@@ -47,6 +47,8 @@ export default function Assistant() {
   const [input, setInput] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const answerRef = useRef("");
   const endRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -64,12 +66,17 @@ export default function Assistant() {
     setInput("");
     setBusy(true);
     setStatus("retrieving");
+    answerRef.current = "";
+    setAnnouncement(t("thinking"));
     abortRef.current = new AbortController();
     await streamChat({ household, language, message, history }, {
       onStatus: setStatus,
-      onDelta: (delta) => { setStatus(null); patchLast((last) => ({ ...last, content: last.content + delta })); },
-      onDone: (done) => patchLast((last) => ({ ...last, content: last.content.trim(), sources: done.sources, mode: done.mode })),
-      onError: () => patchLast((last) => ({ ...last, content: t("chatError"), failed: true })),
+      onDelta: (delta) => { answerRef.current += delta; setStatus(null); patchLast((last) => ({ ...last, content: last.content + delta })); },
+      onDone: (done) => {
+        setAnnouncement(localizeAnswer(answerRef.current).replace(/\[kb_[a-z0-9_]+\]|\*\*/g, "").trim());
+        patchLast((last) => ({ ...last, content: last.content.trim(), sources: done.sources, mode: done.mode }));
+      },
+      onError: () => { setAnnouncement(t("chatError")); patchLast((last) => ({ ...last, content: t("chatError"), failed: true })); },
     }, abortRef.current.signal);
     setStatus(null);
     setBusy(false);
@@ -82,7 +89,8 @@ export default function Assistant() {
     <div className="flex min-h-[calc(100svh-11rem)] flex-col lg:min-h-[calc(100svh-5rem)]">
       <PageHeader title={t("askTitle")} subtitle={t("askSub")} />
 
-      <div className="flex-1 space-y-4" aria-live="polite">
+      <p className="sr-only" role="status">{announcement}</p>
+      <div className="flex-1 space-y-4" role="log" aria-live="off" aria-label={t("askTitle")}>
         {messages.length === 0 && (
           <div className="grid gap-2 sm:grid-cols-2">
             {STARTERS.map((key, index) => (

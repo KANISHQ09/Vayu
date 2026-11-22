@@ -44,7 +44,7 @@ export default function Today() {
         <SmogField density={smogDensity(air.current.pm25)} />
         <div className="relative grid gap-6 p-5 sm:p-8 md:grid-cols-[1fr_1.05fr] md:items-center">
           <div>
-            <p className="text-sm font-medium text-soft">{t("todayGreeting")} <span className="text-ink">{air.city.name[language]}</span></p>
+            <h1 className="text-sm font-medium text-soft">{t("todayGreeting")} <span className="text-ink">{air.city.name[language]}</span></h1>
             <div className="mt-3"><AqiDial aqi={reading.aqi} scale={scale} /></div>
             <div className="mt-1 flex flex-wrap justify-center gap-1.5">
               <span className="chip bg-panel/70">{loc(`PM2.5 ${Math.round(air.current.pm25)} µg/m³`)}</span>
@@ -79,8 +79,8 @@ export default function Today() {
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {weather.map((item) => (
           <div key={item.label} className="card flex items-center gap-3 p-4">
-            <item.icon size={18} className="shrink-0 text-faint" aria-hidden />
-            <div className="min-w-0"><dt className="truncate text-xs text-faint">{item.label}</dt><dd className="font-semibold tabular-nums">{item.value === null ? "–" : loc(`${Math.round(item.value)} ${item.unit}`)}</dd></div>
+            <dt className="flex min-w-0 items-center gap-2 text-xs text-faint"><item.icon size={16} className="shrink-0" aria-hidden /><span className="truncate">{item.label}</span></dt>
+            <dd className="ml-auto whitespace-nowrap font-semibold tabular-nums">{item.value === null ? "–" : loc(`${Math.round(item.value)} ${item.unit}`)}</dd>
           </div>
         ))}
       </dl>

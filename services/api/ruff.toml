@@ -1,0 +1,13 @@
+target-version = "py312"
+line-length = 210
+
+[lint]
+select = ["E", "F", "I", "B", "S", "C90", "UP", "SIM"]
+# Word lists stay readable as split strings.
+ignore = ["SIM905"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]

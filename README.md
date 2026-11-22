@@ -24,9 +24,10 @@ Exposure, emissions and cost figures come from a deterministic engine. Gemini ex
 | Indoor Air Lab | Test windows, sealing, purifier use and cooking against an indoor air model |
 | Cleaner switches | Lower-emission options ranked by impact, cost and effort, with payback and trade-offs |
 | Ask Vayu | Gemini assistant that replies in the language of each question: English, Hindi or Roman-script Hinglish, with tools, citations and safety checks |
+| Community action | Advisories for schools, housing societies and workplaces, WhatsApp sharing, and collective-impact estimates |
 | Impact Journal | Tracks completed steps and combined impact in the browser |
 | Privacy controls | Export or delete saved data, with no account required |
-| Experience | Hindi and English, light and dark themes, responsive layout, reduced-motion support |
+| Accessibility | Hindi and English, light and dark themes, keyboard support, skip link, screen-reader announcements, reduced motion, automated WCAG A/AA checks |
 
 For a requirement-by-requirement view, see [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
 
@@ -58,7 +59,7 @@ Vercel
 
 ## Run locally
 
-You need Python 3.12 and Node 20.9 or later. Use two terminals from the repository root.
+You need Python 3.12 and Node 22.12 or later. Use two terminals from the repository root.
 
 **API**
 
@@ -106,19 +107,42 @@ Never commit `.env` files. Git ignores them.
 | POST | `/api/v1/impact/combined` | Combined impact of selected actions |
 | POST | `/api/v1/indoor/advice` | Indoor scenario and purifier check |
 | POST | `/api/v1/alternatives` | Ranked lower-emission options |
+| POST | `/api/v1/community/advisory` | Group advisory and collective impact |
 | POST | `/api/v1/assistant/chat` | Streaming assistant (server-sent events) |
+
+Calculation routes allow 120 requests a minute per client, and chat allows 20.
 
 ## Test and build
 
+**API**
+
 ```powershell
 cd services/api
-.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m ruff check app tests
+.venv\Scripts\python -m mypy app
+.venv\Scripts\python -m pytest -q --cov=app --cov-branch
 ```
+
+**Web**
 
 ```powershell
 cd apps/web
+npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
+
+**Browser and accessibility tests**
+
+```powershell
+cd apps/web
+npx playwright install chromium
+$env:VAYU_PYTHON = "..\..\services\api\.venv\Scripts\python.exe"
+npm run test:e2e
+```
+
+These cover the main user journeys, keyboard behavior, phone layouts and an axe WCAG A/AA scan of every page in both themes. GitHub Actions runs all checks on each push and pull request.
 
 ## Deploy
 
@@ -139,14 +163,17 @@ The website and API deploy together on Vercel. Follow [DEPLOYMENT.md](DEPLOYMENT
 - The indoor model hasn't been validated against real sensors.
 - Air data is a CAMS model estimate, not a reading from a local monitor.
 - Assistant replies can take several seconds because each answer is verified before display.
+- Community estimates use planning factors, and groups are not stored or managed in the app.
 
 ## Project structure
 
 ```text
 apps/web/               Next.js website
-services/api/app/       FastAPI app, engines, safety and assistant
-services/api/data/      Actions, rules, alternatives, factors, cities, knowledge base
-services/api/tests/     Engine, safety, assistant and API tests
+apps/web/e2e/           Browser and accessibility tests
+services/api/app/       FastAPI routes, engines, safety and assistant
+services/api/data/      Actions, rules, alternatives, factors, community advice, knowledge base
+services/api/tests/     Unit and API tests
+.github/workflows/      CI pipeline
 docs/                   Implementation status
 vercel.json             One Vercel project for web and API
 DEPLOYMENT.md           Deployment guide
@@ -156,3 +183,7 @@ DEPLOYMENT.md           Deployment guide
 ## Data attribution
 
 Air quality and weather data from [Open-Meteo](https://open-meteo.com/), including CAMS. Health guidance references WHO, US EPA, CDC/NIOSH and NHS. The cigarette comparison follows Berkeley Earth's published heuristic.
+
+## License
+
+Vayu's source code is available under the [MIT License](LICENSE). Third-party data, services and cited sources remain subject to their own terms.

@@ -70,5 +70,9 @@ def factors() -> dict:
     return load("emission-factors/factors.json")
 
 
+def community() -> dict:
+    return load("community/advisories.json")
+
+
 def knowledge_base() -> list[dict]:
     return load("kb/kb.json")

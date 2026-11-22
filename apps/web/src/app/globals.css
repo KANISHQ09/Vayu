@@ -9,9 +9,9 @@
   --line: 222 215 203;
   --ink: 31 32 41;
   --soft: 82 84 97;
-  --faint: 106 108 122;
-  --dawn: 184 98 15;
-  --clear: 31 127 163;
+  --faint: 92 94 108;
+  --dawn: 158 82 8;
+  --clear: 24 106 138;
   --series-1: #c96f1a;
   --series-2: #2f7fd6;
   --series-3: #b5479d;
@@ -69,6 +69,9 @@ body {
 :lang(hi) { line-height: 1.7; }
 h1, h2, h3 { text-wrap: balance; }
 :focus-visible { outline: 2px solid rgb(var(--clear)); outline-offset: 2px; border-radius: 6px; }
+main:focus, h1:focus { outline: none; }
+.skip-link { position: fixed; left: 12px; top: -64px; z-index: 100; border-radius: 10px; background: rgb(var(--ink)); color: rgb(var(--canvas)); padding: 10px 16px; font-weight: 600; transition: top .15s; }
+.skip-link:focus { top: 12px; }
 
 @layer components {
   .card { @apply rounded-xl2 border border-line bg-panel; }

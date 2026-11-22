@@ -1,4 +1,4 @@
-import type { Alternative, AirForecast, AirNow, Household, IndoorResult, Language, Plan, Source, Summary } from "./types";
+import type { Alternative, AirForecast, AirNow, CommunityAdvisory, GroupType, Household, IndoorResult, Language, PledgeId, Plan, Source, Summary } from "./types";
 
 export class ApiError extends Error {}
 
@@ -28,6 +28,8 @@ export const api = {
     post<IndoorResult>("/v1/indoor/advice", { household, language, ...options }),
   alternatives: (household: Household, language: Language) =>
     post<{ weights: Record<string, number>; factors_version: string; items: Alternative[] }>("/v1/alternatives", { household, language }),
+  community: (body: { city: string; group_type: GroupType; households: number; participation_percent: number; pledges: PledgeId[]; language: Language }) =>
+    post<CommunityAdvisory>("/v1/community/advisory", body),
 };
 
 export interface ChatHandlers {

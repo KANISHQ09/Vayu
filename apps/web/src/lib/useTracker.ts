@@ -20,7 +20,8 @@ export function useTracker() {
 
     const measurable = next.filter((id) => plan?.items.find((item) => item.action_id === id && !item.info_only));
     if (next.length === 0 || measurable.length === 0) {
-      const { [date]: _removed, ...rest } = journal;
+      const rest = { ...journal };
+      delete rest[date];
       update({ journal: rest });
       return;
     }

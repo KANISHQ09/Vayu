@@ -31,7 +31,7 @@ The PRD, SRS, System Design and Implementation Plan describe the full target pro
 | FR-08 | Conversational assistant | Partial | Text with citations, no voice |
 | FR-09 | Multilingual | Partial | English and Hindi UI. The assistant also supports Hinglish. Other languages not started |
 | FR-10 | Habit tracker and Impact Journal | Partial | Copyable summary, no share cards or monthly report |
-| FR-11 | Community Mode | Not started | |
+| FR-11 | Community Mode | Partial | Shareable group advisories and collective estimates. No accounts, stored groups or hotspot reports |
 | FR-12 | Purifier and sensor integrations | Not started | |
 | FR-13 | Safety layer | Done | Rule-based. Needs clinical review and a full red-team set |
 | FR-14 | Admin console | Not started | |
@@ -43,13 +43,24 @@ The PRD, SRS, System Design and Implementation Plan describe the full target pro
 | ID | Criterion | Status |
 | --- | --- | --- |
 | AC-01 | Onboarding in 3 minutes or less | Flow works, not timed with users |
-| AC-02 | Numbers trace to engine outputs | Automated check built, needs a larger evaluation |
+| AC-02 | Numbers trace to engine outputs | Automated check and tests built, needs a larger evaluation |
 | AC-03 | 300-prompt red-team set | Not done. A small set was run |
 | AC-04 | Each plan item has Why, Impact and sources | Done |
-| AC-05 | Hindi and English parity | Built for current MVP screens |
+| AC-05 | Hindi and English parity | Built for current MVP screens, with an automated key-parity test |
 | AC-06 | Deletion | Browser data is removed immediately. No server account exists |
 | AC-07 | Works with the LLM disabled | Done |
 | AC-08 | AQI within tolerance of reference monitors | Not tested |
+
+## Quality checks
+
+| Area | Current state |
+| --- | --- |
+| Backend | Unit and API tests with a 90% coverage gate |
+| Frontend | ESLint, TypeScript and unit tests |
+| Browser | Playwright journeys, keyboard checks and phone-width checks |
+| Accessibility | Automated axe WCAG A/AA scan of every page in light and dark themes. Manual screen-reader testing is still needed |
+| Security | Ruff security rules, Bandit, pip-audit and npm audit |
+| CI | GitHub Actions on every push and pull request |
 
 ## Health source review
 

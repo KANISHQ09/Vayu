@@ -1,6 +1,7 @@
 """Air data: AQI conversion, Open-Meteo (CAMS) adapter, caching and disclosed fallback."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import time
@@ -14,7 +15,15 @@ log = logging.getLogger("vayu.air")
 IST = timezone(timedelta(hours=5, minutes=30))
 CACHE_TTL_SECONDS = 600
 STALE_AFTER_SECONDS = 3 * 3600
+PROVIDER_RETRY_SECONDS = 60
 _cache: dict[str, tuple[float, dict]] = {}
+_retry_at: dict[str, float] = {}
+_transport: httpx.AsyncBaseTransport | None = None  # Replaced in tests so no network is used.
+
+
+def clear_cache() -> None:
+    _cache.clear()
+    _retry_at.clear()
 
 # (conc_low, conc_high, aqi_low, aqi_high)
 CPCB_PM25 = [(0, 30, 0, 50), (30, 60, 50, 100), (60, 90, 100, 200), (90, 120, 200, 300), (120, 250, 300, 400), (250, 380, 400, 500)]
@@ -89,62 +98,86 @@ def _demo_hours(city: dict, now: datetime) -> list[dict]:
 
 async def _fetch_live(city: dict) -> list[dict]:
     shared = {"latitude": city["lat"], "longitude": city["lon"], "timezone": "Asia/Kolkata", "past_days": 1, "forecast_days": 4}
-    async with httpx.AsyncClient(timeout=6.0) as client:
-        air_response = await client.get(
-            "https://air-quality-api.open-meteo.com/v1/air-quality",
-            params={**shared, "hourly": "pm2_5,pm10"},
-        )
-        weather_response = await client.get(
-            "https://api.open-meteo.com/v1/forecast",
-            params={**shared, "hourly": "temperature_2m,relative_humidity_2m,wind_speed_10m,boundary_layer_height"},
+    async with httpx.AsyncClient(timeout=6.0, transport=_transport) as client:
+        air_response, weather_response = await asyncio.gather(
+            client.get("https://air-quality-api.open-meteo.com/v1/air-quality", params={**shared, "hourly": "pm2_5,pm10"}),
+            client.get(
+                "https://api.open-meteo.com/v1/forecast",
+                params={**shared, "hourly": "temperature_2m,relative_humidity_2m,wind_speed_10m,boundary_layer_height"},
+            ),
         )
     air_response.raise_for_status()
     weather_response.raise_for_status()
-    air = air_response.json()["hourly"]
-    weather = weather_response.json()["hourly"]
-    weather_by_time = {
-        moment: index for index, moment in enumerate(weather["time"])
-    }
-    hours = []
-    for index, moment in enumerate(air["time"]):
-        pm25, pm10 = air["pm2_5"][index], air["pm10"][index]
-        if pm25 is None:
-            continue
-        weather_index = weather_by_time.get(moment)
-        pick = lambda key: weather[key][weather_index] if weather_index is not None else None
-        hours.append({
-            "time": moment,
-            "pm25": round(pm25, 1),
-            "pm10": round(pm10, 1) if pm10 is not None else None,
-            "temperature": pick("temperature_2m"),
-            "humidity": pick("relative_humidity_2m"),
-            "wind": pick("wind_speed_10m"),
-            "mixing_height": pick("boundary_layer_height"),
-        })
+    hours = _merge_hours(air_response.json()["hourly"], weather_response.json()["hourly"])
     if len(hours) < 48:
         raise ValueError("Provider returned too few hours")
     return hours
 
 
+def _merge_hours(air: dict, weather: dict) -> list[dict]:
+    weather_by_time = {moment: index for index, moment in enumerate(weather["time"])}
+
+    def pick(key: str, moment: str):
+        index = weather_by_time.get(moment)
+        return weather[key][index] if index is not None else None
+
+    hours = []
+    for index, moment in enumerate(air["time"]):
+        pm25, pm10 = air["pm2_5"][index], air["pm10"][index]
+        if pm25 is None:
+            continue
+        hours.append({
+            "time": moment,
+            "pm25": round(pm25, 1),
+            "pm10": round(pm10, 1) if pm10 is not None else None,
+            "temperature": pick("temperature_2m", moment),
+            "humidity": pick("relative_humidity_2m", moment),
+            "wind": pick("wind_speed_10m", moment),
+            "mixing_height": pick("boundary_layer_height", moment),
+        })
+    return hours
+
+
+def _fallback_series(city: dict, cached: tuple[float, dict] | None, clock: float, now: datetime) -> dict:
+    """Prefer a recent real reading, then a clearly labelled sample pattern."""
+    _retry_at[city["id"]] = clock + PROVIDER_RETRY_SECONDS
+    if cached and cached[1]["source"] != "demo" and clock - cached[0] < STALE_AFTER_SECONDS:
+        return {**cached[1], "stale": True}
+    series = {"city": city, "hours": _demo_hours(city, now), "source": "demo", "confidence": 0.2, "fetched_at": now.isoformat(), "stale": False}
+    _cache[city["id"]] = (clock, series)
+    return series
+
+
 async def get_series(city_id: str) -> dict:
     city = config.city(city_id) or config.cities()[0]
-    now_monotonic = time.time()
+    clock = time.time()
     cached = _cache.get(city["id"])
-    if cached and now_monotonic - cached[0] < CACHE_TTL_SECONDS:
+    if cached and cached[1]["source"] != "demo" and clock - cached[0] < CACHE_TTL_SECONDS:
         return cached[1]
+    if clock < _retry_at.get(city["id"], 0):
+        return _fallback_series_without_retry(city, cached, clock)
 
     now = datetime.now(IST)
     try:
         hours = await _fetch_live(city)
-        series = {"city": city, "hours": hours, "source": "open-meteo-cams", "confidence": 0.7, "fetched_at": now.isoformat(), "stale": False}
     except Exception as error:  # Any provider failure must degrade rather than break the app.
         log.warning("Air provider failed for %s: %s", city["id"], type(error).__name__)
-        if cached and now_monotonic - cached[0] < STALE_AFTER_SECONDS:
-            return {**cached[1], "stale": True}
-        series = {"city": city, "hours": _demo_hours(city, now), "source": "demo", "confidence": 0.2, "fetched_at": now.isoformat(), "stale": False}
-        _cache[city["id"]] = (now_monotonic - CACHE_TTL_SECONDS + 60, series)  # Retry the provider in a minute.
-        return series
-    _cache[city["id"]] = (now_monotonic, series)
+        return _fallback_series(city, cached, clock, now)
+    series = {"city": city, "hours": hours, "source": "open-meteo-cams", "confidence": 0.7, "fetched_at": now.isoformat(), "stale": False}
+    _cache[city["id"]] = (clock, series)
+    _retry_at.pop(city["id"], None)
+    return series
+
+
+def _fallback_series_without_retry(city: dict, cached: tuple[float, dict] | None, clock: float) -> dict:
+    """During provider backoff, reuse what is held so every request does not wait on a timeout."""
+    if cached and cached[1]["source"] == "demo":
+        return cached[1]
+    if cached and clock - cached[0] < STALE_AFTER_SECONDS:
+        return {**cached[1], "stale": True}
+    now = datetime.now(IST)
+    series = {"city": city, "hours": _demo_hours(city, now), "source": "demo", "confidence": 0.2, "fetched_at": now.isoformat(), "stale": False}
+    _cache[city["id"]] = (clock, series)
     return series
 
 

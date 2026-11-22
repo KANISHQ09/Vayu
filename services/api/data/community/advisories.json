@@ -1,0 +1,62 @@
+{
+  "status": "draft_pending_clinical_review",
+  "categories": {
+    "good": { "en": "Good", "hi": "अच्छी" },
+    "satisfactory": { "en": "Satisfactory", "hi": "संतोषजनक" },
+    "moderate": { "en": "Moderate", "hi": "मध्यम" },
+    "poor": { "en": "Poor", "hi": "ख़राब" },
+    "very_poor": { "en": "Very poor", "hi": "बहुत ख़राब" },
+    "severe": { "en": "Severe", "hi": "गंभीर" }
+  },
+  "low": {
+    "en": ["Normal outdoor activity is fine today.", "People with asthma or heart or lung disease should keep following their doctor's plan."],
+    "hi": ["आज सामान्य बाहरी गतिविधि ठीक है।", "दमा, हृदय या फेफड़ों की बीमारी वाले लोग अपने डॉक्टर की योजना का पालन करते रहें।"]
+  },
+  "groups": {
+    "school": {
+      "title": { "en": "School advisory", "hi": "स्कूल सलाह" },
+      "caution": {
+        "en": ["Keep outdoor sports light and shorter today.", "Let children with asthma or breathing problems stay indoors.", "Ask parents to switch off engines at the school gate."],
+        "hi": ["आज बाहरी खेल हल्के और कम समय के रखें।", "दमा या साँस की तकलीफ़ वाले बच्चों को अंदर रहने दें।", "अभिभावकों से स्कूल गेट पर इंजन बंद रखने को कहें।"]
+      },
+      "high": {
+        "en": ["Move assembly, sports and play indoors today.", "Keep classroom windows closed during the worst hours.", "Ask parents to watch for breathing trouble and contact a doctor if it appears."],
+        "hi": ["आज प्रार्थना सभा, खेल और गतिविधियाँ अंदर करें।", "सबसे ख़राब समय में कक्षा की खिड़कियाँ बंद रखें।", "अभिभावकों से साँस की तकलीफ़ पर ध्यान रखने और होने पर डॉक्टर से मिलने को कहें।"]
+      }
+    },
+    "rwa": {
+      "title": { "en": "Housing society advisory", "hi": "हाउसिंग सोसाइटी सलाह" },
+      "caution": {
+        "en": ["Please do not burn leaves or garbage anywhere in the society.", "Use damp cleaning for common areas instead of dry sweeping.", "Avoid idling vehicles near gates and play areas."],
+        "hi": ["कृपया सोसाइटी में कहीं भी पत्ते या कचरा न जलाएँ।", "साझा जगहों पर सूखी झाड़ू की जगह गीली सफ़ाई करें।", "गेट और खेल के मैदान के पास गाड़ी का इंजन चालू न रखें।"]
+      },
+      "high": {
+        "en": ["Stop all open burning and report it to the society office.", "Pause dusty repair work and dry sweeping today.", "Older residents and children should limit time outdoors."],
+        "hi": ["हर तरह की खुली आग रोकें और इसकी सूचना सोसाइटी कार्यालय को दें।", "आज धूल वाला मरम्मत कार्य और सूखी झाड़ू रोक दें।", "बुज़ुर्ग और बच्चे बाहर कम समय बिताएँ।"]
+      }
+    },
+    "workplace": {
+      "title": { "en": "Workplace advisory", "hi": "कार्यस्थल सलाह" },
+      "caution": {
+        "en": ["Encourage carpooling or public transport today.", "Allow staff with breathing conditions to avoid outdoor tasks.", "Keep doors closed and run air cleaners where available."],
+        "hi": ["आज कारपूल या सार्वजनिक परिवहन को बढ़ावा दें।", "साँस की बीमारी वाले कर्मचारियों को बाहरी काम से बचने दें।", "दरवाज़े बंद रखें और जहाँ हों वहाँ एयर क्लीनर चलाएँ।"]
+      },
+      "high": {
+        "en": ["Offer work from home where the job allows it.", "Reduce heavy outdoor work and provide well-fitted N95s for essential tasks.", "Check on staff who work outdoors and give them indoor breaks."],
+        "hi": ["जहाँ काम अनुमति दे वहाँ घर से काम की सुविधा दें।", "भारी बाहरी काम घटाएँ और ज़रूरी काम के लिए अच्छी तरह फ़िट N95 दें।", "बाहर काम करने वालों का हाल पूछें और उन्हें अंदर आराम का समय दें।"]
+      }
+    }
+  },
+  "footer": {
+    "en": "Educational guidance from Vayu. For symptoms, see a doctor. Emergency: 112.",
+    "hi": "Vayu की शैक्षिक जानकारी। लक्षण हों तो डॉक्टर को दिखाएँ। आपात स्थिति: 112।"
+  },
+  "unavailable": {
+    "en": "Live air data is unavailable right now, so follow this general smog-day guidance.",
+    "hi": "अभी लाइव हवा का डेटा उपलब्ध नहीं है, इसलिए स्मॉग के दिन की यह सामान्य सलाह अपनाएँ।"
+  },
+  "assumptions": {
+    "en": ["Planning estimates per household each month", "Actual savings depend on how consistently people follow the pledge"],
+    "hi": ["प्रति घर मासिक योजना अनुमान", "असली बचत इस पर निर्भर है कि लोग संकल्प कितनी नियमितता से निभाते हैं"]
+  }
+}

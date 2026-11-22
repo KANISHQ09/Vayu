@@ -22,7 +22,12 @@ const en = {
   ctaTitle: "Tomorrow's smog is already forecast. Be ready for it.", ctaBody: "Takes about two minutes. No sign-up.",
   footerNote: "Educational guidance, not medical advice. In an emergency call 112.", footerData: "Air data: Open-Meteo / CAMS. AI: Google Gemini. Cigarette comparison: Berkeley Earth.",
 
-  navToday: "Today", navPlan: "Plan", navIndoor: "Indoor", navSwitch: "Switch", navAsk: "Ask", navJournal: "Journal", navSettings: "Settings",
+  navToday: "Today", navPlan: "Plan", navIndoor: "Indoor", navSwitch: "Switch", navAsk: "Ask", navJournal: "Journal", navSettings: "Settings", navCommunity: "Groups", navMain: "Main navigation", skipToContent: "Skip to main content", personAge: "Age group for person",
+  feat7Title: "For schools and societies", feat7Body: "Create a shareable advisory and see what acting together can avoid.",
+  commTitle: "Community action", commSub: "Turn today's air into a clear advisory for your group, and see what acting together can change.", commGroup: "Your group", groupSchool: "School", groupRwa: "Housing society", groupWork: "Workplace",
+  commAdvisory: "Today's advisory", commShare: "Share on WhatsApp", commCopy: "Copy advisory", commPledge: "Collective pledge", commResult: "What your group could avoid each month", commHouseholds: "Households in your group", commParticipation: "Households taking part",
+  commPledges: "Choose pledges", pledgeBurn: "Never burn leaves or trash", pledgeIdle: "No idling at gates", pledgeCompost: "Compost kitchen waste", pledgeErrands: "Batch errands and deliveries", commPm: "PM2.5 kept out of the air", commCo2: "CO₂e avoided", commAdopting: "households taking part",
+  commNoPledge: "Choose at least one pledge to see the estimate.", commPrivacy: "Nothing you enter here is saved. It leaves this page only if you choose to share it.",
 
   obTitle: "Let's get to know your home", obStep: "Step", obOf: "of", back: "Back", next: "Continue", finish: "See my plan", useSample: "Use a sample family",
   stepPlace: "Where do you live?", stepPlaceHint: "We use your city's forecast. No exact address needed.",
@@ -103,7 +108,12 @@ const hi: Record<MessageKey, string> = {
   ctaTitle: "कल का स्मॉग पहले से अनुमानित है। उसके लिए तैयार रहें।", ctaBody: "लगभग दो मिनट लगते हैं। साइन-अप नहीं।",
   footerNote: "यह शैक्षिक जानकारी है, चिकित्सा सलाह नहीं। आपात स्थिति में 112 पर कॉल करें।", footerData: "वायु डेटा: Open-Meteo / CAMS। AI: जेमिनी। सिगरेट तुलना: Berkeley Earth।",
 
-  navToday: "आज", navPlan: "योजना", navIndoor: "घर के अंदर", navSwitch: "बदलाव", navAsk: "पूछें", navJournal: "जर्नल", navSettings: "सेटिंग्स",
+  navToday: "आज", navPlan: "योजना", navIndoor: "घर के अंदर", navSwitch: "बदलाव", navAsk: "पूछें", navJournal: "जर्नल", navSettings: "सेटिंग्स", navCommunity: "समूह", navMain: "मुख्य नेविगेशन", skipToContent: "मुख्य सामग्री पर जाएँ", personAge: "सदस्य का आयु वर्ग",
+  feat7Title: "स्कूलों और सोसाइटियों के लिए", feat7Body: "साझा करने लायक सलाह बनाएँ और देखें कि मिलकर क्या बचाया जा सकता है।",
+  commTitle: "सामुदायिक पहल", commSub: "आज की हवा को अपने समूह के लिए साफ़ सलाह में बदलें और देखें कि मिलकर क्या बदल सकता है।", commGroup: "आपका समूह", groupSchool: "स्कूल", groupRwa: "हाउसिंग सोसाइटी", groupWork: "कार्यस्थल",
+  commAdvisory: "आज की सलाह", commShare: "व्हाट्सऐप पर साझा करें", commCopy: "सलाह कॉपी करें", commPledge: "सामूहिक संकल्प", commResult: "आपका समूह हर महीने क्या बचा सकता है", commHouseholds: "आपके समूह के घर", commParticipation: "भाग लेने वाले घर",
+  commPledges: "संकल्प चुनें", pledgeBurn: "पत्ते या कचरा कभी न जलाएँ", pledgeIdle: "गेट पर इंजन बंद रखें", pledgeCompost: "रसोई के कचरे की खाद बनाएँ", pledgeErrands: "काम और डिलीवरी एक साथ करें", commPm: "हवा से दूर रखा PM2.5", commCo2: "बचा CO₂e", commAdopting: "घर भाग ले रहे हैं",
+  commNoPledge: "अनुमान देखने के लिए कम से कम एक संकल्प चुनें।", commPrivacy: "यहाँ भरी कोई जानकारी सहेजी नहीं जाती। यह इस पेज से तभी बाहर जाती है जब आप इसे साझा करें।",
 
   obTitle: "आइए आपके घर को जानें", obStep: "चरण", obOf: "में से", back: "पीछे", next: "आगे बढ़ें", finish: "मेरी योजना देखें", useSample: "नमूना परिवार इस्तेमाल करें",
   stepPlace: "आप कहाँ रहते हैं?", stepPlaceHint: "हम आपके शहर का पूर्वानुमान लेते हैं। सटीक पता नहीं चाहिए।",

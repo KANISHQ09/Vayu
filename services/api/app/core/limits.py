@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -52,7 +52,7 @@ async def reserve_llm_chat(transport: httpx.AsyncBaseTransport | None = None) ->
             return False
         return allow_llm_chat()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     command = [
         "EVAL", RESERVE_SCRIPT, "2",
         f"vayu:llm:minute:{now:%Y%m%d%H%M}", f"vayu:llm:day:{now:%Y%m%d}",
@@ -70,6 +70,31 @@ async def reserve_llm_chat(transport: httpx.AsyncBaseTransport | None = None) ->
     except (httpx.HTTPError, ValueError, AttributeError) as error:
         log.warning("AI disabled: spend-cap store failed (%s)", type(error).__name__)
         return False
+
+
+class ClientRateLimiter:
+    """Sliding one-minute limit per client. It is per instance and bounded in memory."""
+
+    MAX_TRACKED_CLIENTS = 10_000
+
+    def __init__(self, per_minute: int):
+        self.per_minute = per_minute
+        self._hits: dict[str, deque[float]] = {}
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        moment = time.monotonic() if now is None else now
+        if key not in self._hits and len(self._hits) >= self.MAX_TRACKED_CLIENTS:
+            self._hits.clear()  # Forged client addresses must not grow memory without limit.
+        hits = self._hits.setdefault(key, deque())
+        while hits and moment - hits[0] >= 60:
+            hits.popleft()
+        if len(hits) >= self.per_minute:
+            return False
+        hits.append(moment)
+        return True
+
+    def clear(self) -> None:
+        self._hits.clear()
 
 
 def reset() -> None:

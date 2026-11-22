@@ -76,4 +76,11 @@ export interface Alternative {
   payback_months: number | null; within_budget: boolean; score: number;
   score_parts: { impact: number; cost_fit: number; effort: number };
 }
+export type GroupType = "school" | "rwa" | "workplace";
+export type PledgeId = "ALT_NO_BURN_LEAVES" | "ALT_COMPOST" | "ALT_NO_IDLE" | "ALT_LOCAL_BUY";
+export interface CommunityAdvisory {
+  air_available: boolean; aqi: number | null; category: string | null; level: "low" | "caution" | "high";
+  title: string; headline: string; steps: string[]; share_text: string;
+  impact: { adopting_households: number; pm25_kg_month: number; co2e_kg_month: number; assumptions: string[] };
+}
 export interface JournalDay { date: string; actions: number; percent: number; avoided_24h: number; co2e_kg: number; pm25_g: number }

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope, Noto_Sans_Devanagari } from "next/font/google";
+import { SkipLink } from "@/components/ui";
 import { StoreProvider } from "@/lib/store";
 import "./globals.css";
 
@@ -23,7 +24,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${deva.variable}`}>
-      <body><StoreProvider>{children}</StoreProvider></body>
+      <body><StoreProvider><SkipLink />{children}</StoreProvider></body>
     </html>
   );
 }

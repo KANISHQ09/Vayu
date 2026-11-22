@@ -122,42 +122,96 @@ def baseline(household: Household) -> Scenario:
     return Scenario(BASE_ACH[household.home_type], _hours([9], WINDOW_OPEN_ACH * 0.5), cadr, sources, micro, factor)
 
 
+def _effect_ach(result: Scenario, value, _: Household, __: np.ndarray) -> None:
+    result.ach_base *= value
+
+
+def _effect_deposition(result: Scenario, value, _: Household, __: np.ndarray) -> None:
+    result.k_add += value
+
+
+def _effect_sources(result: Scenario, value: dict, _: Household, __: np.ndarray) -> None:
+    for name, multiplier in value.items():
+        result.sources[name] = result.sources[name] * multiplier
+
+
+def _effect_ventilation(result: Scenario, _: bool, __: Household, c_out: np.ndarray) -> None:
+    hour = clean_hour(c_out)
+    minutes = 20 if c_out[hour] < 150 else 10
+    result.vent = _hours([hour], WINDOW_OPEN_ACH * minutes / 60)
+
+
+def _effect_purifier_night(result: Scenario, _: bool, household: Household, __: np.ndarray) -> None:
+    if household.has_purifier:
+        result.cadr[NIGHT_HOURS] = household.purifier_cadr * filter_derate(household.filter_age_months)
+
+
+def _effect_fresh_filter(result: Scenario, _: bool, household: Household, __: np.ndarray) -> None:
+    if household.has_purifier:
+        result.cadr = result.cadr / filter_derate(household.filter_age_months)
+
+
+def _effect_add_cadr(result: Scenario, value: dict, _: Household, __: np.ndarray) -> None:
+    result.cadr[NIGHT_HOURS] = result.cadr[NIGHT_HOURS] + value["value"]
+
+
+def _without_outdoor(micro: list[str]) -> list[str]:
+    return ["home" if place == "outdoor" else place for place in micro]
+
+
+def _effect_remove_outdoor(result: Scenario, _: bool, __: Household, ___: np.ndarray) -> None:
+    result.micro = _without_outdoor(result.micro)
+
+
+def _effect_shift_outdoor(result: Scenario, _: bool, __: Household, c_out: np.ndarray) -> None:
+    free = [hour for hour in range(10, 17) if result.micro[hour] == "home"]
+    if "outdoor" in result.micro and free:
+        target = min(free, key=lambda hour: c_out[hour])
+        result.micro = _without_outdoor(result.micro)
+        result.micro[target] = "outdoor"
+
+
+def _effect_commute_mult(result: Scenario, value, _: Household, __: np.ndarray) -> None:
+    result.commute_factor *= value
+
+
+def _effect_commute_to(result: Scenario, value: str, _: Household, __: np.ndarray) -> None:
+    result.commute_factor = config.factors()["transport"][value]["exposure_factor"]
+    result.emissions_mode = value
+
+
+def _effect_no_commute(result: Scenario, _: bool, __: Household, ___: np.ndarray) -> None:
+    result.micro = ["home" if place in {"commute", "work"} else place for place in result.micro]
+    result.avoid_trip = True
+
+
+def _effect_mask(result: Scenario, value: list[float], _: Household, __: np.ndarray) -> None:
+    result.mask = (value[0], value[1])
+
+
+# Applied in this order, so one action's effect is always deterministic.
+EFFECT_HANDLERS = (
+    ("ach_mult", _effect_ach),
+    ("k_add", _effect_deposition),
+    ("source_mult", _effect_sources),
+    ("shift_ventilation", _effect_ventilation),
+    ("purifier_night", _effect_purifier_night),
+    ("fresh_filter", _effect_fresh_filter),
+    ("add_cadr", _effect_add_cadr),
+    ("remove_outdoor", _effect_remove_outdoor),
+    ("shift_outdoor", _effect_shift_outdoor),
+    ("commute_mult", _effect_commute_mult),
+    ("commute_to", _effect_commute_to),
+    ("no_commute", _effect_no_commute),
+    ("mask", _effect_mask),
+)
+
+
 def apply_effect(scenario: Scenario, effect: dict, household: Household, c_out: np.ndarray) -> Scenario:
     result = copy.deepcopy(scenario)
-    if "ach_mult" in effect:
-        result.ach_base *= effect["ach_mult"]
-    if "k_add" in effect:
-        result.k_add += effect["k_add"]
-    for name, multiplier in effect.get("source_mult", {}).items():
-        result.sources[name] = result.sources[name] * multiplier
-    if effect.get("shift_ventilation"):
-        hour = clean_hour(c_out)
-        minutes = 20 if c_out[hour] < 150 else 10
-        result.vent = _hours([hour], WINDOW_OPEN_ACH * minutes / 60)
-    if effect.get("purifier_night") and household.has_purifier:
-        result.cadr[NIGHT_HOURS] = household.purifier_cadr * filter_derate(household.filter_age_months)
-    if effect.get("fresh_filter") and household.has_purifier:
-        result.cadr = result.cadr / filter_derate(household.filter_age_months)
-    if "add_cadr" in effect:
-        result.cadr[NIGHT_HOURS] = result.cadr[NIGHT_HOURS] + effect["add_cadr"]["value"]
-    if effect.get("remove_outdoor"):
-        result.micro = ["home" if place == "outdoor" else place for place in result.micro]
-    if effect.get("shift_outdoor") and "outdoor" in result.micro:
-        free = [hour for hour in range(10, 17) if result.micro[hour] == "home"]
-        if free:
-            target = min(free, key=lambda hour: c_out[hour])
-            result.micro = ["home" if place == "outdoor" else place for place in result.micro]
-            result.micro[target] = "outdoor"
-    if "commute_mult" in effect:
-        result.commute_factor *= effect["commute_mult"]
-    if "commute_to" in effect:
-        result.commute_factor = config.factors()["transport"][effect["commute_to"]]["exposure_factor"]
-        result.emissions_mode = effect["commute_to"]
-    if effect.get("no_commute"):
-        result.micro = ["home" if place in {"commute", "work"} else place for place in result.micro]
-        result.avoid_trip = True
-    if "mask" in effect:
-        result.mask = tuple(effect["mask"])
+    for key, handler in EFFECT_HANDLERS:
+        if key in effect and effect[key] is not False:
+            handler(result, effect[key], household, c_out)
     return result
 
 
@@ -198,7 +252,7 @@ def simulate(scenario: Scenario, household: Household, c_out: np.ndarray, draws:
     outdoor = c_out[None, :] * draws.outdoor[:, None]
     ach = (scenario.ach_base + scenario.vent)[None, :] * draws.ach[:, None]
     cadr = scenario.cadr[None, :] * draws.cadr[:, None]
-    source = sum(scenario.sources.values())[None, :] * draws.source[:, None]
+    source = np.sum(list(scenario.sources.values()), axis=0)[None, :] * draws.source[:, None]
     indoor = indoor_series(outdoor, ach, cadr, source, volume, draws.penetration, draws.k_dep + scenario.k_add)
 
     exposure = indoor.copy()
@@ -226,7 +280,7 @@ def simulate(scenario: Scenario, household: Household, c_out: np.ndarray, draws:
 
 def _range(values: np.ndarray, digits: int, unit: str | None = None) -> dict:
     low, central, high = np.percentile(values, [10, 50, 90])
-    payload = {"low": round(float(low), digits), "central": round(float(central), digits), "high": round(float(high), digits)}
+    payload: dict[str, float | str] = {"low": round(float(low), digits), "central": round(float(central), digits), "high": round(float(high), digits)}
     if unit:
         payload["unit"] = unit
     return payload

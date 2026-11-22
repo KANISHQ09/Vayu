@@ -9,6 +9,7 @@ AgeBand = Literal["infant", "child", "teen", "adult", "elder"]
 Condition = Literal["asthma", "copd", "cardiac", "allergy"]
 CommuteMode = Literal["none", "walk", "cycle", "bus", "metro", "motorbike", "auto", "petrol_car", "diesel_car", "ev"]
 Language = Literal["en", "hi"]
+Pledge = Literal["ALT_NO_BURN_LEAVES", "ALT_COMPOST", "ALT_NO_IDLE", "ALT_LOCAL_BUY"]
 
 
 class Member(BaseModel):
@@ -53,6 +54,19 @@ class IndoorRequest(PlanRequest):
 
 class AlternativesRequest(PlanRequest):
     category: str | None = None
+
+
+def _default_pledges() -> list[Pledge]:
+    return ["ALT_NO_BURN_LEAVES", "ALT_NO_IDLE"]
+
+
+class CommunityRequest(BaseModel):
+    city: str = "delhi"
+    group_type: Literal["school", "rwa", "workplace"] = "rwa"
+    households: int = Field(default=100, ge=1, le=5000)
+    participation_percent: int = Field(default=50, ge=10, le=100)
+    pledges: list[Pledge] = Field(default_factory=_default_pledges, max_length=4)
+    language: Language = "en"
 
 
 class ChatTurn(BaseModel):

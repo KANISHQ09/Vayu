@@ -22,13 +22,23 @@ function Stat({ label, range, unit, digits = 0 }: { label: string; range: Range;
 export function ImpactSheet({ item, onClose }: { item: PlanItem | null; onClose: () => void }) {
   const { t, loc, hideCigarettes } = useStore();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!item) return;
+    const opener = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), summary")];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); opener?.focus(); };
   }, [item, onClose]);
 
   return (
@@ -36,7 +46,7 @@ export function ImpactSheet({ item, onClose }: { item: PlanItem | null; onClose:
       {item && (
         <motion.div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <button aria-label={t("close")} className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} tabIndex={-1} />
-          <motion.section role="dialog" aria-modal="true" aria-label={loc(item.title)}
+          <motion.section ref={dialogRef} role="dialog" aria-modal="true" aria-label={loc(item.title)}
             className="relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-xl3 border border-line bg-panel p-5 sm:rounded-xl3 sm:p-7"
             initial={{ y: 60, opacity: 0.6 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: "spring", stiffness: 340, damping: 32 }}>
             <div className="flex items-start justify-between gap-4">

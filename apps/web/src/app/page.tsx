@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, BadgeIndianRupee, Check, Clock3, FlaskConical, Languages, Lock, Scale as ScaleIcon } from "lucide-react";
+import { ArrowRight, BadgeIndianRupee, Check, Clock3, FlaskConical, Languages, Lock, Scale as ScaleIcon, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SmogField } from "@/components/SmogField";
@@ -63,7 +63,8 @@ function ChoiceLab() {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="rounded-xl3 border border-line bg-panel/85 p-7 backdrop-blur-md sm:p-9" aria-live="polite">
+          <div className="rounded-xl3 border border-line bg-panel/85 p-7 backdrop-blur-md sm:p-9">
+            <p className="sr-only" role="status">{summary ? `${t("labExposure")}: ${Math.round(after)} ${loc("µg/m³")}, ${Math.round(percent)}% ${t("labLess")}` : ""}</p>
             <p className="text-sm font-medium text-soft">{t("labExposure")}</p>
             {failed ? <p className="mt-6 text-soft">{t("labEngineDown")}</p> : (
               <>
@@ -107,11 +108,12 @@ export default function Landing() {
     { icon: BadgeIndianRupee, title: "feat3Title", body: "feat3Body", wide: false },
     { icon: ScaleIcon, title: "feat4Title", body: "feat4Body", wide: false },
     { icon: Languages, title: "feat5Title", body: "feat5Body", wide: false },
-    { icon: Lock, title: "feat6Title", body: "feat6Body", wide: true },
+    { icon: Users, title: "feat7Title", body: "feat7Body", wide: false },
+    { icon: Lock, title: "feat6Title", body: "feat6Body", wide: false },
   ] as const;
 
   return (
-    <main>
+    <main id="main" tabIndex={-1}>
       <section ref={heroRef} className="grain relative flex min-h-[100svh] flex-col overflow-hidden">
         <SmogField density={density} />
         <nav className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">

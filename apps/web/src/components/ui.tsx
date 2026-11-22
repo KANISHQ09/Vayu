@@ -3,11 +3,16 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, RotateCw, Wind } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatNumber } from "@/lib/aqi";
 import { useStore } from "@/lib/store";
 
 const COUNT_MS = 900;
+
+export function SkipLink() {
+  const { t } = useStore();
+  return <a href="#main" className="skip-link">{t("skipToContent")}</a>;
+}
 
 export function Logo({ href = "/" }: { href?: string }) {
   const { t } = useStore();
@@ -103,10 +108,19 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (value: T) => void; label: string }) {
+  const moveWithArrows = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (index + step + options.length) % options.length;
+    onChange(options[next].value);
+    (event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+  };
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-[1.4rem] border border-line bg-panel p-1">
-      {options.map((option) => (
-        <button key={option.value} role="radio" aria-checked={value === option.value} onClick={() => onChange(option.value)}
+      {options.map((option, index) => (
+        <button key={option.value} type="button" role="radio" aria-checked={value === option.value} tabIndex={value === option.value ? 0 : -1}
+          onKeyDown={(event) => moveWithArrows(event, index)} onClick={() => onChange(option.value)}
           className={`min-h-9 rounded-full px-3.5 text-sm font-medium transition ${value === option.value ? "bg-ink text-canvas" : "text-soft hover:text-ink"}`}>
           {option.label}
         </button>

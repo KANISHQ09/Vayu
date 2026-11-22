@@ -1,6 +1,8 @@
 """Rule engine and Daily Smog Plan assembly (rules-only mode is also the production fallback)."""
 from __future__ import annotations
 
+from collections import OrderedDict
+from dataclasses import dataclass
 from datetime import datetime
 
 import numpy as np
@@ -12,7 +14,9 @@ from app.modules.impact import ImpactEngine, clean_hour, focus_member, goes_to_w
 
 BUDGET_ORDER = {"free": 0, "under500": 1, "under5000": 2, "flexible": 3}
 COMMUTE_PREFERENCE = ["SWITCH_METRO", "CAR_RECIRCULATE", "QUIET_ROUTE", "WORK_FROM_HOME"]
+VENTILATION = "VENTILATE_CLEAN_WINDOW"
 MAX_ITEMS = 9
+PLAN_CACHE_SIZE = 256
 FOCUS_LABEL = {
     "en": {"infant": "your baby", "child": "your child", "teen": "your teen", "adult": "your", "elder": "your elder"},
     "hi": {"infant": "आपके शिशु", "child": "आपके बच्चे", "teen": "आपके किशोर", "adult": "आपके", "elder": "आपके बुज़ुर्ग"},
@@ -21,6 +25,20 @@ DISCLAIMER = {
     "en": "Educational guidance, not a diagnosis. For symptoms or a chronic condition, talk to a doctor.",
     "hi": "यह शैक्षिक जानकारी है, निदान नहीं। लक्षण या पुरानी बीमारी हो तो डॉक्टर से बात करें।",
 }
+_plan_cache: OrderedDict[tuple, dict] = OrderedDict()
+
+
+@dataclass(frozen=True)
+class ScoredAction:
+    score: float
+    action_id: str
+    meta: dict
+    action: dict
+    impact: dict | None
+
+
+def clear_plan_cache() -> None:
+    _plan_cache.clear()
 
 
 def requirement_met(requires: dict, household: Household, tier: int) -> bool:
@@ -44,37 +62,39 @@ def requirement_met(requires: dict, household: Household, tier: int) -> bool:
     return all(checks[key](value) for key, value in requires.items())
 
 
+def _action_eligible(action: dict, household: Household, tier: int) -> bool:
+    return BUDGET_ORDER[action["cost_band"]] <= BUDGET_ORDER[household.budget] and requirement_met(action["requires"], household, tier)
+
+
+def _remove_conflicts(selected: dict[str, dict]) -> None:
+    if "EXERCISE_INDOORS" in selected:
+        selected.pop("SHIFT_OUTDOOR", None)
+    available = [action_id for action_id in COMMUTE_PREFERENCE if action_id in selected]
+    for action_id in available[1:]:
+        selected.pop(action_id)
+
+
 def select_actions(household: Household, mean_pm25: float) -> dict[str, dict]:
     """Evaluate declarative rules and return eligible actions with their rule IDs."""
     tier = household_tier(household)
     catalogue = config.actions()
-    budget = BUDGET_ORDER[household.budget]
     selected: dict[str, dict] = {}
     for rule in config.rules():
         when = rule["when"]
         if mean_pm25 < when.get("min_pm25", 0) or tier < when.get("min_tier", 0):
             continue
         for action_id in rule["then"]:
-            action = catalogue[action_id]
-            if BUDGET_ORDER[action["cost_band"]] > budget:
-                continue
-            if not requirement_met(action["requires"], household, tier):
-                continue
-            entry = selected.setdefault(action_id, {"rule_ids": [], "priority": 0})
-            entry["rule_ids"].append(rule["id"])
-            entry["priority"] = max(entry["priority"], rule["priority"])
-
-    if "EXERCISE_INDOORS" in selected:
-        selected.pop("SHIFT_OUTDOOR", None)
-    available = [action_id for action_id in COMMUTE_PREFERENCE if action_id in selected]
-    for action_id in available[1:]:
-        selected.pop(action_id)
+            if _action_eligible(catalogue[action_id], household, tier):
+                entry = selected.setdefault(action_id, {"rule_ids": [], "priority": 0})
+                entry["rule_ids"].append(rule["id"])
+                entry["priority"] = max(entry["priority"], rule["priority"])
+    _remove_conflicts(selected)
     return selected
 
 
 def _window(action: dict, hour: int, minutes: int, household: Household) -> tuple[int, str]:
     block = action["block"]
-    if action["id"] == "VENTILATE_CLEAN_WINDOW":
+    if action["id"] == VENTILATION:
         return hour, f"{hour:02d}:00-{hour:02d}:{minutes:02d}"
     if block == "clean_window":
         return hour, f"{hour:02d}:00-{hour + 1:02d}:00"
@@ -105,100 +125,117 @@ def _sources(action: dict, series: dict) -> list[dict]:
     return sources
 
 
-async def build_plan(household: Household, language: str) -> dict:
-    series = await airdata.get_series(household.city)
+def _score_actions(selected: dict[str, dict], engine: ImpactEngine) -> list[ScoredAction]:
+    catalogue = config.actions()
+    scored = []
+    for action_id, meta in selected.items():
+        action = catalogue[action_id]
+        impact = None if action.get("info") else engine.impact([action_id])
+        benefit = -1.0 if impact is None else impact["percent"]["central"]
+        score = benefit * (1 + 0.05 * meta["priority"]) - 0.5 * action["effort"]
+        scored.append(ScoredAction(score, action_id, meta, action, impact))
+    return sorted(scored, key=lambda row: row.score, reverse=True)
+
+
+def _is_effective(row: ScoredAction) -> bool:
+    if row.impact is None:
+        return True
+    central = row.impact["percent"]["central"]
+    # Ventilation stays even at a near-zero benefit, because "when do I open windows?" is a core question (US-02).
+    return central > 0 or (row.action_id == VENTILATION and central >= 0)
+
+
+def _choose(scored: list[ScoredAction]) -> list[ScoredAction]:
+    effective = [row for row in scored if _is_effective(row)]
+    measurable = [row for row in effective if row.impact is not None]
+    numeric = measurable[: MAX_ITEMS - 2]
+    ventilation = next((row for row in measurable if row.action_id == VENTILATION), None)
+    if ventilation and ventilation not in numeric:
+        numeric[-1] = ventilation
+    return numeric + [row for row in effective if row.impact is None]
+
+
+def _plan_item(row: ScoredAction, context: dict, hour: int, household: Household, series: dict, language: str) -> dict:
+    action = row.action
+    start, window = _window(action, hour, context["vent_minutes"], household)
+    return {
+        "id": f"itm_{row.action_id.lower()}",
+        "action_id": row.action_id,
+        "category": action["category"],
+        "time_window": window,
+        "sort_hour": start,
+        "title": action["title"][language],
+        "how": action["how"][language].format(**context),
+        "why": action["why"][language].format(**context),
+        "impact": row.impact,
+        "info_only": row.impact is None,
+        "cost_band": action["cost_band"],
+        "effort": action["effort"],
+        "confidence": _confidence(series["confidence"], row.impact) if row.impact else None,
+        "rule_ids": row.meta["rule_ids"],
+        "sources": _sources(action, series),
+    }
+
+
+def _narrative(city: str, mean_pm25: float, summary: dict, age_band: str, language: str) -> str:
+    before, after = summary["before_24h"]["central"], summary["after_24h"]["central"]
+    percent = summary["impact"]["percent"]["central"]
+    label = FOCUS_LABEL[language][age_band]
+    average = round(mean_pm25)
+    if language == "hi":
+        return (
+            f"{city} में आज PM2.5 का औसत लगभग {average} µg/m³ है। "
+            f"इस योजना से {label} रोज़ का एक्सपोज़र {before:.0f} से घटकर {after:.0f} µg/m³ हो सकता है, यानी लगभग {percent:.0f}% कम।"
+        )
+    owner = label if age_band == "adult" else f"{label}'s"
+    return (
+        f"{city} averages about {average} µg/m³ of PM2.5 today. "
+        f"Following this plan could bring {owner} daily exposure from {before:.0f} to {after:.0f} µg/m³, about {percent:.0f}% less."
+    )
+
+
+def _build(household: Household, language: str, series: dict) -> dict:
     c_out = airdata.today_pm25(series)
     array = np.asarray(c_out)
     engine = ImpactEngine(household, c_out, language)
-    selected = select_actions(household, float(array.mean()))
-    catalogue = config.actions()
-
     hour = clean_hour(array)
-    minutes = 20 if array[hour] < 150 else 10
     context = {
         "clean_pm": round(float(array[hour])),
         "clean_window": f"{hour:02d}:00",
         "worst_pm": round(float(array.max())),
         "morning_pm": round(float(array[7])),
-        "vent_minutes": minutes,
+        "vent_minutes": 20 if array[hour] < 150 else 10,
     }
-
-    scored = []
-    for action_id, meta in selected.items():
-        action = catalogue[action_id]
-        info = bool(action.get("info"))
-        impact = None if info else engine.impact([action_id])
-        benefit = -1.0 if info else impact["percent"]["central"]
-        score = benefit * (1 + 0.05 * meta["priority"]) - 0.5 * action["effort"]
-        scored.append((score, action_id, meta, action, impact))
-    scored.sort(key=lambda row: row[0], reverse=True)
-
-    # Ventilation stays even at a near-zero benefit, because "when do I open windows?" is a core question (US-02).
-    effective = [
-        row for row in scored
-        if row[4] is None or row[4]["percent"]["central"] > 0
-        or (row[1] == "VENTILATE_CLEAN_WINDOW" and row[4]["percent"]["central"] >= 0)
-    ]
-    measurable = [row for row in effective if row[4] is not None]
-    numeric = measurable[: MAX_ITEMS - 2]
-    ventilation = next((row for row in measurable if row[1] == "VENTILATE_CLEAN_WINDOW"), None)
-    if ventilation and ventilation not in numeric:
-        numeric[-1] = ventilation
-    informational = [row for row in effective if row[4] is None]
-    chosen = numeric + informational
-
-    items = []
-    for _, action_id, meta, action, impact in chosen:
-        start, window = _window(action, hour, minutes, household)
-        items.append({
-            "id": f"itm_{action_id.lower()}",
-            "action_id": action_id,
-            "category": action["category"],
-            "time_window": window,
-            "sort_hour": start,
-            "title": action["title"][language],
-            "how": action["how"][language].format(**context),
-            "why": action["why"][language].format(**context),
-            "impact": impact,
-            "info_only": impact is None,
-            "cost_band": action["cost_band"],
-            "effort": action["effort"],
-            "confidence": _confidence(series["confidence"], impact) if impact else None,
-            "rule_ids": meta["rule_ids"],
-            "sources": _sources(action, series),
-        })
-    items.sort(key=lambda item: item["sort_hour"])
-
-    action_ids = [item["action_id"] for item in items if not item["info_only"]]
-    summary = engine.summary(action_ids)
+    chosen = _choose(_score_actions(select_actions(household, float(array.mean())), engine))
+    items = sorted((_plan_item(row, context, hour, household, series, language) for row in chosen), key=lambda item: item["sort_hour"])
+    summary = engine.summary([item["action_id"] for item in items if not item["info_only"]])
     focus = focus_member(household)
-    city_name = series["city"]["name"][language]
-    before, after = summary["before_24h"]["central"], summary["after_24h"]["central"]
-    percent = summary["impact"]["percent"]["central"]
-    label = FOCUS_LABEL[language][focus.age_band]
-    narrative = (
-        f"{city_name} averages about {round(float(array.mean()))} µg/m³ of PM2.5 today. "
-        f"Following this plan could bring {label} daily exposure from {before:.0f} to {after:.0f} µg/m³, about {percent:.0f}% less."
-        if language == "en" and focus.age_band == "adult" else
-        f"{city_name} averages about {round(float(array.mean()))} µg/m³ of PM2.5 today. "
-        f"Following this plan could bring {label}'s daily exposure from {before:.0f} to {after:.0f} µg/m³, about {percent:.0f}% less."
-        if language == "en" else
-        f"{city_name} में आज PM2.5 का औसत लगभग {round(float(array.mean()))} µg/m³ है। "
-        f"इस योजना से {label} रोज़ का एक्सपोज़र {before:.0f} से घटकर {after:.0f} µg/m³ हो सकता है, यानी लगभग {percent:.0f}% कम।"
-    )
-
     return {
         "date": datetime.now(airdata.IST).strftime("%Y-%m-%d"),
         "mode": "rules",
         "tier": household_tier(household),
         "focus_age_band": focus.age_band,
-        "narrative": narrative,
+        "narrative": _narrative(series["city"]["name"][language], float(array.mean()), summary, focus.age_band, language),
         "items": items,
         "summary": summary,
         "clean_hour": hour,
         "air": {"source": series["source"], "confidence": series["confidence"], "stale": series["stale"], "fetched_at": series["fetched_at"]},
         "disclaimer": DISCLAIMER[language],
     }
+
+
+async def build_plan(household: Household, language: str) -> dict:
+    """Plans are cached until the household, language, air reading or date changes."""
+    series = await airdata.get_series(household.city)
+    key = (household.model_dump_json(), language, series["source"], series["fetched_at"], datetime.now(airdata.IST).date())
+    if key in _plan_cache:
+        _plan_cache.move_to_end(key)
+        return _plan_cache[key]
+    result = _build(household, language, series)
+    _plan_cache[key] = result
+    while len(_plan_cache) > PLAN_CACHE_SIZE:
+        _plan_cache.popitem(last=False)
+    return result
 
 
 async def combined_impact(household: Household, action_ids: list[str], language: str) -> dict:

@@ -21,6 +21,13 @@ export function SmogField({ density, className = "" }: { density: number; classN
     let current = target.current;
     let puffs: Puff[] = [];
     let motes: Mote[] = [];
+    const readHaze = () => getComputedStyle(document.documentElement).getPropertyValue("--haze").trim().split(/\s+/).join(",");
+    let haze = readHaze();
+    const updateHaze = () => { haze = readHaze(); };
+    const themeObserver = new MutationObserver(updateHaze);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+    colorScheme.addEventListener("change", updateHaze);
 
     const seed = () => {
       const scale = Math.max(0.55, Math.min(1, width / 1200));
@@ -49,7 +56,6 @@ export function SmogField({ density, className = "" }: { density: number; classN
     const draw = (time: number) => {
       current += (target.current - current) * (reduced ? 1 : 0.035);
       context.clearRect(0, 0, width, height);
-      const haze = getComputedStyle(document.documentElement).getPropertyValue("--haze").trim().split(/\s+/).join(",");
 
       const veil = context.createLinearGradient(0, 0, 0, height);
       veil.addColorStop(0, `rgba(${haze},${0.03 + current * 0.1})`);
@@ -103,6 +109,8 @@ export function SmogField({ density, className = "" }: { density: number; classN
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       intersection.disconnect();
+      themeObserver.disconnect();
+      colorScheme.removeEventListener("change", updateHaze);
     };
   }, []);
 

@@ -2,10 +2,27 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "./api";
+import { isRecord, readRecord } from "./storage";
 import { useStore } from "./store";
 import type { AirForecast, AirNow, Plan } from "./types";
 
 const CACHE_KEY = "vayu.lastPlan";
+
+interface CachedDay {
+  plan: Plan;
+  air: AirNow;
+  forecast: AirForecast;
+}
+
+/** Returns the last saved day for this language, if it is complete. */
+function readCachedDay(language: string): CachedDay | null {
+  const saved = readRecord(CACHE_KEY);
+  if (!saved || saved.language !== language) return null;
+  const { plan, air, forecast } = saved;
+  return isRecord(plan) && isRecord(air) && isRecord(forecast)
+    ? ({ plan, air, forecast } as unknown as CachedDay)
+    : null;
+}
 
 interface DayData {
   plan: Plan | null;
@@ -59,14 +76,10 @@ export function DayProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (cancelled) return;
-        try {
-          const saved = JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? "null");
-          if (saved?.plan && saved.language === language) {
-            setState({ plan: saved.plan, air: saved.air, forecast: saved.forecast, error: false, cached: true });
-            return;
-          }
-        } catch {
-          /* Fall through to the error state. */
+        const saved = readCachedDay(language);
+        if (saved) {
+          setState({ ...saved, error: false, cached: true });
+          return;
         }
         setState((previous) => ({ ...previous, error: true }));
       });

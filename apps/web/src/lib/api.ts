@@ -76,17 +76,33 @@ interface ChatBody {
   history: { role: "user" | "assistant"; content: string }[];
 }
 
+interface StreamPayload {
+  stage?: string;
+  text?: string;
+  mode?: string;
+  sources?: Source[];
+  category?: string;
+}
+
+type EventHandler = (payload: StreamPayload, handlers: ChatHandlers) => void;
+
+const EVENT_HANDLERS: Record<string, EventHandler> = {
+  status: (payload, handlers) => handlers.onStatus(payload.stage ?? "thinking"),
+  delta: (payload, handlers) => handlers.onDelta(payload.text ?? ""),
+  done: (payload, handlers) =>
+    handlers.onDone({ mode: payload.mode ?? "rules", sources: payload.sources ?? [], category: payload.category }),
+  error: (_, handlers) => handlers.onError(),
+};
+const FINAL_EVENTS = new Set(["done", "error"]);
+
 /** Handles one server-sent event and reports whether it ended the stream. */
 function dispatchFrame(frame: string, handlers: ChatHandlers): boolean {
   const event = frame.match(/^event: (.+)$/m)?.[1];
   const data = frame.match(/^data: (.+)$/m)?.[1];
   if (!event || !data) return false;
-  const parsed = JSON.parse(data);
-  if (event === "status") handlers.onStatus(parsed.stage);
-  if (event === "delta") handlers.onDelta(parsed.text);
-  if (event === "done") handlers.onDone(parsed);
-  if (event === "error") handlers.onError();
-  return event === "done" || event === "error";
+  const payload: StreamPayload = JSON.parse(data);
+  EVENT_HANDLERS[event]?.(payload, handlers);
+  return FINAL_EVENTS.has(event);
 }
 
 /** Reads the stream to its end and reports whether a final event arrived. */

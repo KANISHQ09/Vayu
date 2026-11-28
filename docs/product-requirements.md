@@ -2,7 +2,7 @@
 
 **Product:** Vayu: a GenAI assistant for families and communities navigating severe winter smog **Document 1 of 4** (PRD → SRS → System Design → Implementation Plan) **Version:** 1.0 | **Status:** Ready for engineering kickoff
 
-> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](implementation-status.md).
 
 ---
 

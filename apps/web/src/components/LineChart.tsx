@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 
 export type { Series };
 
+// framer-motion 11's SVG types omit `pathLength` from variants, although it animates correctly at runtime.
 const DRAW = { hidden: { pathLength: 0 }, shown: { pathLength: 1 } } as unknown as Variants;
 
 interface LineChartProps {

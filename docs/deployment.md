@@ -71,4 +71,4 @@ Each push to `main` deploys to production. Pull requests and other branches get 
 - Use a paid Gemini tier before real families enter health details.
 - Open-Meteo's free API is for non-commercial use.
 - Per-visitor limits are per server instance. The global AI caps are shared across all instances.
-- This is a public demo. Login, a database, clinical sign-off and the rest of the checklist in `Implementation Plan.md` are still needed for a real launch.
+- This is a public demo. Login, a database, clinical sign-off and the rest of the checklist in [the implementation plan](implementation-plan.md) are still needed for a real launch.

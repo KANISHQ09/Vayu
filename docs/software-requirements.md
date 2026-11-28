@@ -2,7 +2,7 @@
 
 **Product:** Vayu | **Document 2 of 4** | **Version:** 1.0 | **Format:** IEEE 830 / 29148-style
 
-> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](implementation-status.md).
 
 ---
 

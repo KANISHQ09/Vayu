@@ -29,7 +29,7 @@ Exposure, emissions and cost figures come from a deterministic engine. Gemini ex
 | Privacy controls | Export or delete saved data, with no account required |
 | Accessibility | Hindi and English, light and dark themes, keyboard support, skip link, screen-reader announcements, reduced motion, automated WCAG A/AA checks |
 
-For a requirement-by-requirement view, see [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+For a requirement-by-requirement view, see [Implementation Status](docs/implementation-status.md).
 
 ## Architecture
 
@@ -146,7 +146,7 @@ These cover the main user journeys, keyboard behavior, phone layouts and an axe 
 
 ## Deploy
 
-The website and API deploy together on Vercel. Follow [DEPLOYMENT.md](DEPLOYMENT.md).
+The website and API deploy together on Vercel. Follow the [deployment guide](docs/deployment.md).
 
 ## Safety and privacy
 
@@ -174,15 +174,23 @@ services/api/app/       FastAPI routes, engines, safety and assistant
 services/api/data/      Actions, rules, alternatives, factors, community advice, knowledge base
 services/api/tests/     Unit and API tests
 .github/workflows/      CI pipeline
-docs/                   Implementation status
+docs/                   Requirements, design, implementation plan and status, deployment guide
 vercel.json             One Vercel project for web and API
-DEPLOYMENT.md           Deployment guide
-*.md (root)             PRD, SRS, System Design and Implementation Plan
 ```
 
 ## Data attribution
 
 Air quality and weather data from [Open-Meteo](https://open-meteo.com/), including CAMS. Health guidance references WHO, US EPA, CDC/NIOSH and NHS. The cigarette comparison follows Berkeley Earth's published heuristic.
+
+## Documentation
+
+- [Product requirements](docs/product-requirements.md)
+- [Software requirements](docs/software-requirements.md)
+- [System design](docs/system-design.md)
+- [Implementation plan](docs/implementation-plan.md)
+- [Implementation status](docs/implementation-status.md)
+- [Deployment guide](docs/deployment.md)
+- [Contributing](CONTRIBUTING.md), [Security policy](SECURITY.md) and [Changelog](CHANGELOG.md)
 
 ## License
 

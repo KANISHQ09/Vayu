@@ -6,7 +6,7 @@
 
 **Team assumed (from PRD):** 1 PM, 1 designer, 2 frontend/mobile, 3 backend, 1 data/ML, 1 AI engineer, 1 DevOps, 1 QA, part-time clinical advisor and content editor.
 
-> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](docs/IMPLEMENTATION_STATUS.md).
+> **Implementation status (2026-11-22):** This document describes the full target product. The live MVP is narrower and runs on Vercel with Google Gemini. See [Implementation Status](implementation-status.md).
 
 ---
 

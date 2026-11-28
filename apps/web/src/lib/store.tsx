@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { dictionary, type MessageKey } from "./i18n";
 import { toHindi } from "./localize";
+import { readRecord } from "./storage";
 import type { Household, JournalDay, Language, Scale, ThemeChoice } from "./types";
 
 const STORAGE_KEY = "vayu.v1";
@@ -62,12 +63,8 @@ interface Store extends Persisted {
 const Context = createContext<Store | null>(null);
 
 function readStorage(): Persisted {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...initial, ...JSON.parse(raw) } : initial;
-  } catch {
-    return initial;
-  }
+  const saved = readRecord(STORAGE_KEY);
+  return saved ? { ...initial, ...(saved as Partial<Persisted>) } : initial;
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {

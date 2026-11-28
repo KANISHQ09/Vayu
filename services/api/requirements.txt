@@ -1,7 +1,8 @@
-fastapi>=0.115,<1
-uvicorn[standard]>=0.30,<1
-httpx>=0.27,<1
-numpy>=2.0,<3
-pydantic>=2.8,<3
-python-dotenv>=1.0,<2
-google-genai>=3.6,<4
+# Exact versions keep local, CI and Vercel builds identical. Dependabot proposes updates.
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.28.1
+numpy==2.5.5
+pydantic==2.14.4
+python-dotenv==1.2.4
+google-genai==3.6.1

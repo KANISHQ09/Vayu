@@ -72,7 +72,8 @@ test("a new family can finish onboarding and reach a plan", async ({ page }) => 
   await page.getByRole("checkbox").check();
   await finish.click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { level: 1, name: /Today's air in/ })).toBeVisible();
+  // The first plan fetches live air data on a cold server, which can take several seconds.
+  await expect(page.getByRole("heading", { level: 1, name: /Today's air in/ })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("navigation").getByRole("link", { name: "Plan" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Your smog plan" })).toBeVisible();
 });

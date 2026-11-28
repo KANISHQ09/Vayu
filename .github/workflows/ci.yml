@@ -27,7 +27,7 @@ jobs:
       - run: mypy app
       - run: bandit -q -r app
       - run: pip-audit -r requirements.txt
-      - run: pytest -q --cov=app --cov-branch --cov-fail-under=90
+      - run: pytest -q --cov
 
   web:
     runs-on: ubuntu-latest

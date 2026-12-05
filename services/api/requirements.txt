@@ -1,6 +1,6 @@
 # Exact versions keep local, CI and Vercel builds identical. Dependabot proposes updates.
 fastapi==0.165.0
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.55.0
 httpx==0.28.1
 numpy==2.5.5
 pydantic==2.14.4

@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.13"
 # Mirrors requirements.txt so any installer resolves the same exact versions.
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.55.0",
     "httpx==0.28.1",
     "numpy==2.5.5",
     "pydantic==2.14.4",

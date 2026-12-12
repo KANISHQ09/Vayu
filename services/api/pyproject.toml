@@ -11,7 +11,7 @@ dependencies = [
     "numpy==2.5.5",
     "pydantic==2.14.4",
     "python-dotenv==1.2.4",
-    "google-genai==3.6.1",
+    "google-genai==3.8.0",
 ]
 
 [project.license]
